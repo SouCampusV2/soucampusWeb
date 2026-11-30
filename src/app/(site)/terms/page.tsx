@@ -7,6 +7,7 @@ import { ArticleBody } from "@/components/ArticleBody";
 import { getWikiArticle } from "@/lib/wiki";
 import { SUPPORT_EMAIL } from "@/lib/site";
 import { SELLER, WAIVER_TEXT } from "@/lib/legal";
+import { paypalEnabled } from "@/lib/payment-methods";
 
 // Лицензия рисуется ИЗ ТОЙ ЖЕ статьи вики, а не переписана сюда своими
 // словами (решение владельца 2026-09-05: «сделай одинаково и там и там, в
@@ -219,7 +220,12 @@ export default function TermsPage() {
             ["Seller", `${SELLER.name}, an individual based in Estonia`],
             ["Address", SELLER.address],
             ["Email", SUPPORT_EMAIL],
-            ["Payments", "Processed by Stripe. The charge appears on your bank statement as SOUCAMPUS.ONLINE."],
+            [
+              "Payments",
+              paypalEnabled()
+                ? "Processed by Stripe, by card or PayPal. A card charge appears on your bank statement as SOUCAMPUS.ONLINE."
+                : "Processed by Stripe. The charge appears on your bank statement as SOUCAMPUS.ONLINE.",
+            ],
           ].map(([term, value]) => (
             <div key={term} className="grid gap-1 py-4 sm:grid-cols-[8rem_1fr] sm:gap-4">
               <dt className="font-semibold text-zinc-950 dark:text-zinc-50">{term}</dt>

@@ -6,6 +6,7 @@ import { hasPurchased } from "@/lib/purchases";
 import { getStripe } from "@/lib/stripe";
 import { SITE_URL } from "@/lib/site";
 import { WAIVER_STRIPE_NOTE, WAIVER_VERSION } from "@/lib/legal";
+import { checkoutPaymentMethods } from "@/lib/payment-methods";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
@@ -363,7 +364,11 @@ export async function POST(request: Request) {
     // галочка молча открывала бы дыру. Apple Pay и Google Pay — это
     // "card", они работают. Захочется iDEAL, Bancontact и подобных —
     // сначала научить вебхук async_payment_succeeded, потом расширять.
-    payment_method_types: ["card"],
+    //
+    // PayPal (30.11) — тоже мгновенный, но включается переключателем
+    // STRIPE_PAYPAL=on: без включения в Dashboard Stripe отказал бы в
+    // сессии целиком — lib/payment-methods.ts.
+    payment_method_types: checkoutPaymentMethods(),
     line_items: lineItems,
     // Личность покупателя. Заказ пока пишется в orders как раньше (по
     // email), но эти поля кладём уже сейчас, чтобы связать заказ с
