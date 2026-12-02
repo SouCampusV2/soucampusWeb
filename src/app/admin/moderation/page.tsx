@@ -36,6 +36,11 @@ function SubmissionBadge({ kind }: { kind: SubmissionKind }) {
       className:
         "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
     },
+    images_changed: {
+      label: "New images on a live map",
+      className:
+        "bg-zinc-950/[0.05] text-zinc-600 dark:bg-zinc-50/[0.06] dark:text-zinc-400",
+    },
     file_changed: {
       label: "File replaced on a live map",
       className:

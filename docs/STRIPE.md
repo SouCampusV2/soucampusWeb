@@ -8,13 +8,13 @@
 переменных окружения — можно, значения — никогда.
 
 Пошаговый чек-лист включения (активация, способы оплаты, ключи в Vercel,
-вебхук, контрольная покупка) — [`OWNER-TASKS.md`](../OWNER-TASKS.md), пункт 7.
+вебхук, контрольная покупка) — [`docs/archive/OWNER-TASKS-2026-09-to-11.md`](archive/OWNER-TASKS-2026-09-to-11.md), пункт 7 (закрыт 24.11).
 Этот файл — справка «что решено и почему» и список того, что чинить.
 
 🟢 **С 04.10 всё, что ниже зачёркнуто как закрытое 26–27.09, на проде**
 (мёрж `0ab02ac`, миграция `20260926120000_download_events` прогнана на обеих
 базах). ⏸ **Живые платежи отложены владельцем 29.09** — до первой настоящей
-карты с файлом (`OWNER-TASKS.md`, пункт 7).
+карты с файлом (архивный `OWNER-TASKS-2026-09-to-11.md`, пункт 7).
 
 ---
 
@@ -58,6 +58,12 @@ conversion fee. Stripe Connect (if used later) has its own additional fees.
 - Purpose: customers recognise the charge on their bank statement, which
   reduces disputes and chargebacks. Per-product descriptors appear as
   "SOUCAMPUS* <product>".
+
+### PayPal — cancelled (03.12)
+- Was planned as one more method on Stripe's checkout page; code was written
+  on `dev` 30.11 behind a switch (commit `d9243f4`) and removed 03.12 before
+  reaching production: the owner could not open a PayPal Business account.
+  Card only. Don't propose again without a new reason.
 
 ### Fraud protection (Stripe Radar)
 - Paid Radar tiers are NOT enabled yet.
@@ -135,7 +141,7 @@ conversion fee. Stripe Connect (if used later) has its own additional fees.
       сессия уже `paid` (`src/lib/orders.ts`). **Отложенные способы (SEPA
       Direct Debit и т. п.) в live не включать:** человек заплатит, заказ
       не запишется — событие `checkout.session.async_payment_succeeded`
-      код не слушает. Подробно — `OWNER-TASKS.md`, пункт 7, шаг 2.
+      код не слушает. Подробно — `docs/archive/OWNER-TASKS-2026-09-to-11.md`, пункт 7, шаг 2.
 
 ### Payments security
 

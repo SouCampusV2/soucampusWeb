@@ -256,7 +256,7 @@ function checkSpecs(specs: EditableSpecs): string | null {
 /** Что правка автора делает с состоянием карты. */
 export type EditOutcome = {
   state: ProductState;
-  submissionKind: "after_takedown" | "after_rejection" | "file_changed";
+  submissionKind: "after_takedown" | "after_rejection" | "file_changed" | "images_changed";
 };
 
 /**
@@ -277,12 +277,17 @@ export type EditOutcome = {
  * бага здесь или ещё не мигрировавшего пути — defense in depth, ровно
  * как записано в ARCHITECTURE.md § 5.4, шаг 5.
  *
- * null означает «состояние не трогаем»: обычная правка живой карты без
- * замены файла ничего не меняет.
+ * null означает «состояние не трогаем»: правка текста и цены живой карты
+ * ничего не меняет (решение владельца 17.11).
+ *
+ * imagesChanged — появилась хоть одна НОВАЯ картинка (обложка или
+ * галерея). Перестановка и удаление старых — нет: показать на витрине
+ * то, чего модератор не видел, они не могут.
  */
 export function outcomeOfAuthorEdit(
   state: ProductState,
-  fileChanged: boolean
+  fileChanged: boolean,
+  imagesChanged: boolean
 ): EditOutcome | null {
   if (state === "suspended") {
     return { state: "pending", submissionKind: "after_takedown" };
@@ -300,8 +305,38 @@ export function outcomeOfAuthorEdit(
   // вправе вернуть сам; значит, файл в ней обязан быть тем, что одобрен.
   // Триггер guard_product_author_edit повторяет это же условие — миграция
   // 20261110120000.
-  if ((state === "live" || state === "hidden") && fileChanged) {
-    return { state: "pending", submissionKind: "file_changed" };
+  //
+  // Картинки — тем же путём (аудит 2026-11, S-18): без этого одобренная
+  // карта меняла обложку и галерею на рекламу или чужую работу, и
+  // модерация этого не видела. Миграция 20261203120000.
+  if (state === "live" || state === "hidden") {
+    if (fileChanged) return { state: "pending", submissionKind: "file_changed" };
+    if (imagesChanged) return { state: "pending", submissionKind: "images_changed" };
   }
   return null;
+}
+
+// ------------------------------------------------------------
+// Не чаще раза в неделю (решение владельца 17.11, S-18).
+// ------------------------------------------------------------
+
+/** Сколько ждать между заменами файла или картинок одобренной карты. */
+export const MEDIA_CHANGE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * До какого момента замена файла или картинок одобренной карты закрыта.
+ * null — можно сейчас.
+ *
+ * Считается от media_changed_at — когда карту последний раз отправили в
+ * очередь такой правкой. Неделя — не про нагрузку на сервер, а про
+ * модерацию: каждая такая правка — ещё одна карта в очереди у владельца,
+ * и карусель «заменил → одобрили → заменил» иначе ничем не ограничена.
+ */
+export function mediaChangeBlockedUntil(
+  lastChangedAt: string | null,
+  now: Date
+): Date | null {
+  if (!lastChangedAt) return null;
+  const until = new Date(new Date(lastChangedAt).getTime() + MEDIA_CHANGE_COOLDOWN_MS);
+  return until > now ? until : null;
 }

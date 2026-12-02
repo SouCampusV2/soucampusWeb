@@ -335,14 +335,15 @@ export function EditMapForm({
       )}
 
       {/* Предупреждение о повторной модерации — до того, как человек
-          выберет новый файл, а не после отправки формы. */}
+          выберет новый файл, а не после отправки формы. С 03.12 (S-18)
+          картинки идут тем же путём, что и файл, и не чаще раза в неделю. */}
       {product.state === "live" && (
         <p className="flex gap-2.5 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
           <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />
           <span>
-            This map is live. Text and images update right away, but
-            <strong> replacing the map file </strong> takes it off the marketplace
-            until it&apos;s reviewed again.
+            This map is live. Title, text and price update right away, but
+            <strong> a new map file or new images </strong> take it off the
+            marketplace until it&apos;s reviewed again. That works once a week.
           </span>
         </p>
       )}
@@ -354,6 +355,12 @@ export function EditMapForm({
         <div className="order-first lg:order-last">
           <div className="lg:sticky lg:top-24">
             <GalleryPicker picker={gallery} compact />
+            {product.state === "live" && images.some((i) => i.kind === "new") && (
+              <p className="mt-3 flex gap-2 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
+                <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />
+                Saving sends the map back to review: it leaves the marketplace until the new images are checked.
+              </p>
+            )}
           </div>
         </div>
 

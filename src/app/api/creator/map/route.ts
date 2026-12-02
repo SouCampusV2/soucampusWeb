@@ -10,6 +10,7 @@ import { createProduct, specsToColumns } from "@/lib/products";
 import type { ProductState } from "@/lib/products";
 import {
   checkMapSubmission,
+  mediaChangeBlockedUntil,
   outcomeOfAuthorEdit,
   type MapSubmission,
 } from "@/lib/map-submission";
@@ -289,7 +290,7 @@ async function update(
   const db = getSupabaseAdmin();
   const { data: product, error } = await db
     .from("products")
-    .select("id, slug, state, creator_id, file_path, rejection_flags, image_url")
+    .select("id, slug, state, creator_id, file_path, rejection_flags, image_url, media_changed_at")
     .eq("id", productId)
     .maybeSingle();
 
@@ -365,6 +366,30 @@ async function update(
     }
   }
 
+  // Файл и картинки одобренной карты — не чаще раза в неделю (S-18,
+  // решение владельца 17.11). Отказ ДО записи: иначе текст сохранился
+  // бы, а картинки нет, и автор не понял бы, что из правки прошло.
+  const approved = product.state === "live" || product.state === "hidden";
+  if (approved && (fileChanged || imagesChanged)) {
+    const until = mediaChangeBlockedUntil(
+      product.media_changed_at as string | null,
+      new Date()
+    );
+    if (until) {
+      const date = until.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      });
+      return NextResponse.json(
+        {
+          error: `The file and images of a live map can be replaced once a week. Next change from ${date}. Text and price you can edit now.`,
+        },
+        { status: 429 }
+      );
+    }
+  }
+
   const patch: Record<string, unknown> = {
     title: map.title.trim(),
     summary: map.summary.trim(),
@@ -386,10 +411,17 @@ async function update(
 
   // Состояние — здесь, потому что триггер под служебным ключом молчит
   // (см. шапку файла и outcomeOfAuthorEdit).
-  const outcome = outcomeOfAuthorEdit(product.state as ProductState, fileChanged);
+  const outcome = outcomeOfAuthorEdit(
+    product.state as ProductState,
+    fileChanged,
+    imagesChanged
+  );
   if (outcome) {
     patch.state = outcome.state;
     patch.submission_kind = outcome.submissionKind;
+    // Отметка для недельного лимита — только когда в очередь ушла
+    // ОДОБРЕННАЯ карта. Исправления после отказа не ограничены.
+    if (approved) patch.media_changed_at = new Date().toISOString();
     // Прошлый вердикт стирается: модератор должен смотреть свежую
     // версию, а не заметку к прошлой. Причина СНЯТИЯ (suspension_reason)
     // при этом не трогается — снят ли повод, решает он же.

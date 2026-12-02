@@ -44,7 +44,8 @@ export type SubmissionKind =
   | "first"
   | "after_rejection"
   | "after_takedown"
-  | "file_changed";
+  | "file_changed"
+  | "images_changed";
 
 type Row = {
   id: string;

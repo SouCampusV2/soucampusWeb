@@ -5,6 +5,7 @@ import {
   checkMapSubmission,
   isBuiltByBitUrl,
   isOwnImageUrl,
+  mediaChangeBlockedUntil,
   outcomeOfAuthorEdit,
   type MapSubmission,
 } from "@/lib/map-submission";
@@ -172,45 +173,87 @@ describe("isOwnImageUrl", () => {
 
 describe("outcomeOfAuthorEdit — повторяет guard_product_author_edit", () => {
   it("снятую площадкой возвращает в очередь", () => {
-    expect(outcomeOfAuthorEdit("suspended", false)).toEqual({
+    expect(outcomeOfAuthorEdit("suspended", false, false)).toEqual({
       state: "pending",
       submissionKind: "after_takedown",
     });
   });
 
   it("отклонённую возвращает в очередь", () => {
-    expect(outcomeOfAuthorEdit("rejected", false)).toEqual({
+    expect(outcomeOfAuthorEdit("rejected", false, false)).toEqual({
       state: "pending",
       submissionKind: "after_rejection",
     });
   });
 
   it("живую с подменённым файлом снимает с витрины", () => {
-    expect(outcomeOfAuthorEdit("live", true)).toEqual({
+    expect(outcomeOfAuthorEdit("live", true, false)).toEqual({
       state: "pending",
       submissionKind: "file_changed",
     });
   });
 
   it("живую без подмены файла не трогает", () => {
-    expect(outcomeOfAuthorEdit("live", false)).toBeNull();
+    expect(outcomeOfAuthorEdit("live", false, false)).toBeNull();
   });
 
   it("ждущую разбора не трогает", () => {
-    expect(outcomeOfAuthorEdit("pending", true)).toBeNull();
+    expect(outcomeOfAuthorEdit("pending", true, false)).toBeNull();
   });
 
   // Аудит 2026-11, S-13: спрятать → заменить файл → вернуть обходило
   // модерацию. Спрятанная карта одобрена, и новый файл в ней — заявка.
   it("спрятанную с подменённым файлом отправляет в очередь", () => {
-    expect(outcomeOfAuthorEdit("hidden", true)).toEqual({
+    expect(outcomeOfAuthorEdit("hidden", true, false)).toEqual({
       state: "pending",
       submissionKind: "file_changed",
     });
   });
 
   it("спрятанную без подмены файла не трогает", () => {
-    expect(outcomeOfAuthorEdit("hidden", false)).toBeNull();
+    expect(outcomeOfAuthorEdit("hidden", false, false)).toBeNull();
+  });
+
+  // Аудит 2026-11, S-18: новые картинки одобренной карты — в очередь.
+  it("новые картинки живой и спрятанной карты уводят в очередь", () => {
+    for (const state of ["live", "hidden"] as const) {
+      expect(outcomeOfAuthorEdit(state, false, true)).toEqual({
+        state: "pending",
+        submissionKind: "images_changed",
+      });
+    }
+  });
+
+  it("файл и картинки вместе — это замена файла", () => {
+    expect(outcomeOfAuthorEdit("live", true, true)).toEqual({
+      state: "pending",
+      submissionKind: "file_changed",
+    });
+  });
+
+  it("новые картинки после отказа — обычная повторная подача", () => {
+    expect(outcomeOfAuthorEdit("rejected", false, true)).toEqual({
+      state: "pending",
+      submissionKind: "after_rejection",
+    });
+  });
+});
+
+describe("mediaChangeBlockedUntil — раз в неделю", () => {
+  const now = new Date("2026-12-03T12:00:00Z");
+
+  it("ни разу не меняли — можно", () => {
+    expect(mediaChangeBlockedUntil(null, now)).toBeNull();
+  });
+
+  it("три дня назад — закрыто до конца недели", () => {
+    expect(mediaChangeBlockedUntil("2026-11-30T12:00:00Z", now)?.toISOString()).toBe(
+      "2026-12-07T12:00:00.000Z"
+    );
+  });
+
+  it("ровно неделю назад — уже можно", () => {
+    expect(mediaChangeBlockedUntil("2026-11-26T12:00:00Z", now)).toBeNull();
   });
 });
 
