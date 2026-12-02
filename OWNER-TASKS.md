@@ -89,6 +89,31 @@ Supabase при несовпадении адреса **молча** подст�
 
 ---
 
+### 10. Бот на VPS — на какой ветке он живёт (03.12)
+
+На GitHub `master` бота 03.12 догнал `dev` (правки аудита). По
+`DEPLOY.md` бота сервер на `master` с 27.10 — тогда правки аудита до него
+могли не дойти. Проверить (ничего не меняет):
+```
+ssh -i ~/.ssh/bocampus_vps deploy@76.13.156.182 'git -C bocampus branch --show-current; git -C bocampus log --oneline -1'
+```
+- [ ] Ветка `master` и коммит `4233635` — всё на месте, закрыть пункт.
+- [ ] Иначе — обновить командой из `soucampusBot/docs/DEPLOY.md`
+      (`git pull --ff-only && docker compose up -d --build`).
+
+### 11. Миграция S-18: картинки живой карты — в очередь (03.12)
+
+Файл `supabase/migrations/20261203120000_images_change_review.sql`.
+Новый код её читает, поэтому порядок строгий: миграция → код.
+- [ ] Supabase **preview**-база → SQL Editor → вставить файл целиком → Run.
+- [ ] Сказать Claude → он пушит код в `dev`. Проверить на preview под
+      креатором: у живой карты добавить новую картинку → Save → карта в
+      очереди с меткой «New images on a live map»; Approve; снова добавить
+      картинку → отказ «once a week». Название и цену поменять → сразу.
+- [ ] Та же миграция на **прод**-базе → Claude мёржит в `master`.
+- Проверка, что прогнано: `select version from ops.applied_migrations
+  where version like '20261203%';`
+
 ## 🟢 Закрытые
 
 Подробности до 28.11 — в архивном снимке.
