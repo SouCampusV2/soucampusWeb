@@ -101,18 +101,22 @@ ssh -i ~/.ssh/bocampus_vps deploy@76.13.156.182 'git -C bocampus branch --show-c
 - [ ] Иначе — обновить командой из `soucampusBot/docs/DEPLOY.md`
       (`git pull --ff-only && docker compose up -d --build`).
 
-### 11. Миграция S-18: картинки живой карты — в очередь (03.12)
+### 11. S-18 на проде — пройти глазами (03.12)
 
-Файл `supabase/migrations/20261203120000_images_change_review.sql`.
-Новый код её читает, поэтому порядок строгий: миграция → код.
-- [ ] Supabase **preview**-база → SQL Editor → вставить файл целиком → Run.
-- [ ] Сказать Claude → он пушит код в `dev`. Проверить на preview под
-      креатором: у живой карты добавить новую картинку → Save → карта в
-      очереди с меткой «New images on a live map»; Approve; снова добавить
-      картинку → отказ «once a week». Название и цену поменять → сразу.
-- [ ] Та же миграция на **прод**-базе → Claude мёржит в `master`.
-- Проверка, что прогнано: `select version from ops.applied_migrations
-  where version like '20261203%';`
+Миграция `20261203120000` прогнана на обеих базах (со слов владельца
+03.12), preview пройден владельцем, код на проде с 03.12. Проверить на
+https://soucampus.online под креатором с живой картой (лучше тестовой —
+она на время уйдёт с витрины):
+- [ ] Поменять название или цену → Save → на витрине сразу, карта живая.
+- [ ] Плашка вверху формы: «…new map file or new images… once a week».
+- [ ] Добавить новую картинку → предупреждение под галереей → Save →
+      карта пропала с витрины, в `/admin/moderation` метка «New images on
+      a live map».
+- [ ] Approve → карта снова на витрине.
+- [ ] Ещё раз новая картинка → отказ «…once a week. Next change from …».
+- [ ] Переставить или удалить старую картинку → без очереди.
+- [ ] Проверка базы: `select version from ops.applied_migrations where
+      version like '20261203%';` на проде — одна строка.
 
 ## 🟢 Закрытые
 
