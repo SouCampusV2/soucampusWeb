@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeDescription } from "./sanitize";
+import { descriptionImageSources, sanitizeDescription } from "./sanitize";
 
 // Адрес базы передаётся явно: в тестах переменной окружения нет, а без
 // неё «нашего Storage» не существует и отказ получила бы любая картинка.
@@ -102,11 +102,6 @@ describe("sanitizeDescription — что должно выжить", () => {
     expect(clean('<img src="/portfolio/a.png">')).toContain('src="/portfolio/a.png"');
   });
 
-  it("оставляет data: — такая картинка внутри разметки, наружу браузер не ходит", () => {
-    const data = "data:image/png;base64,iVBORw0KGgo=";
-    expect(clean(`<img src="${data}">`)).toContain(data);
-  });
-
   it("оставляет ссылку на разрешённую площадку и сам дописывает rel", () => {
     const out = sanitizeDescription('<a href="https://discord.gg/abc" target="_blank">link</a>');
     expect(out).toContain('href="https://discord.gg/abc"');
@@ -162,5 +157,37 @@ describe("sanitizeDescription — ссылки наружу", () => {
   it("ловит адрес, записанный сущностями HTML", () => {
     const out = clean('<a href="https&#58;//evil.test">x</a>');
     expect(out).not.toContain("<a");
+  });
+});
+
+// S-18, 03.12: data: обходил антивирус, пересборку и очередь.
+describe("sanitizeDescription — картинка data:", () => {
+  it("вырезает data:, в том числе SVG", () => {
+    expect(clean('<img src="data:image/png;base64,iVBORw0KGgo=">')).not.toContain("<img");
+    expect(clean('<img src="data:image/svg+xml,%3Csvg%3E">')).not.toContain("<img");
+  });
+});
+
+describe("descriptionImageSources — разбор как у браузера", () => {
+  it("находит картинку, которую пропустила бы регулярка", () => {
+    expect(descriptionImageSources('<p><img alt=">" src="https://x/a.png"></p>')).toEqual([
+      "https://x/a.png",
+    ]);
+  });
+
+  it("находит картинку без кавычек, в верхнем регистре и внутри чужого тега", () => {
+    expect(descriptionImageSources("<div><IMG SRC=https://x/b.png></div>")).toEqual([
+      "https://x/b.png",
+    ]);
+  });
+
+  it("берёт сырой адрес, до фильтров", () => {
+    expect(descriptionImageSources('<img src="https://evil.com/c.png">')).toEqual([
+      "https://evil.com/c.png",
+    ]);
+  });
+
+  it("пустое описание — пустой список", () => {
+    expect(descriptionImageSources("<p>text</p>")).toEqual([]);
   });
 });

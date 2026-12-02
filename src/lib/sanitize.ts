@@ -77,9 +77,12 @@ export function sanitizeDescription(
     // mailto убран 12.11: ссылка описания ведёт на сайт или площадку
     // (см. transformTags ниже), а почта — ни то ни другое.
     allowedSchemes: ["http", "https"],
-    // Картинкам дополнительно data: — редактор показывает только что
-    // выбранный файл как data-URI, пока идёт загрузка в Storage.
-    allowedSchemesByTag: { img: ["http", "https", "data"] },
+    // data: у картинок снят 03.12 (S-18). Разрешали его ради редактора,
+    // который держит только что выбранный файл как data-URI, пока тот
+    // грузится, — но редактор рисует сам, через эту функцию не ходит.
+    // А на витрине data: был картинкой мимо всего: антивирус, пересборка,
+    // «только наше хранилище» и очередь его не видели.
+    allowedSchemesByTag: { img: ["http", "https"] },
 
     // Картинка — только наша (пункт 11 приоритетов, закрыт 2026-09-22).
     //
@@ -92,16 +95,9 @@ export function sanitizeDescription(
     //
     // Тег выбрасывается ЦЕЛИКОМ, а не остаётся без src: пустой <img>
     // рисуется у браузера рамкой «картинка сломана».
-    //
-    // data: пропускается мимо проверки намеренно: такая картинка лежит
-    // внутри самой разметки, наружу за ней браузер не ходит, значит и
-    // сливать нечего. Редактор держит ею только что выбранный файл, пока
-    // тот грузится в Storage (см. выше).
     exclusiveFilter: (frame) => {
       if (frame.tag !== "img") return false;
-      const src = frame.attribs.src ?? "";
-      if (src.startsWith("data:")) return false;
-      return !isOwnImageUrl(src, supabaseUrl);
+      return !isOwnImageUrl(frame.attribs.src ?? "", supabaseUrl);
     },
 
     // Ссылка — только внутрь сайта или на три площадки (аудит 2026-11,
@@ -133,4 +129,31 @@ export function sanitizeDescription(
       },
     },
   });
+}
+
+/**
+ * Адреса всех картинок описания — как их видит парсер, а не регулярка.
+ *
+ * Нужна шлюзу карты (S-18, 03.12): новая картинка в описании живой
+ * карты уводит её в очередь так же, как новая в галерее. Решение об
+ * очереди — вопрос безопасности, поэтому разбор тот же, что при показе
+ * (htmlparser2 внутри sanitize-html): регулярка пропустила бы, например,
+ * `<img alt=">" src=…>`, а браузер картинку нарисует.
+ *
+ * Берутся СЫРЫЕ адреса, до фильтров: лишний «новый» адрес только
+ * отправит карту на проверку, а пропущенный — показал бы непроверенное.
+ */
+export function descriptionImageSources(html: string): string[] {
+  const sources: string[] = [];
+  sanitizeHtml(html, {
+    allowedTags: [],
+    allowedAttributes: {},
+    transformTags: {
+      img: (tagName, attribs) => {
+        sources.push((attribs.src ?? "").trim());
+        return { tagName, attribs };
+      },
+    },
+  });
+  return sources;
 }

@@ -342,8 +342,9 @@ export function EditMapForm({
           <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />
           <span>
             This map is live. Title, text and price update right away, but
-            <strong> a new map file or new images </strong> take it off the
-            marketplace until it&apos;s reviewed again. That works once a week.
+            <strong> a new map file or new images </strong> (in the gallery or the
+            description) take it off the marketplace until it&apos;s reviewed
+            again. That works once a week.
           </span>
         </p>
       )}

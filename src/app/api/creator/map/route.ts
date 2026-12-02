@@ -15,6 +15,7 @@ import {
   type MapSubmission,
 } from "@/lib/map-submission";
 import { templateFor } from "@/lib/rejection";
+import { descriptionImageSources } from "@/lib/sanitize";
 import { checkCreatorQuota, type QuotaUsage } from "@/lib/creator-quotas";
 
 // ============================================================
@@ -126,6 +127,16 @@ export async function POST(request: Request) {
   );
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 400 });
+  }
+  // Картинка в описании — только загруженная к нам: data: при показе
+  // вырезается (S-18, 03.12), и автор должен узнать об этом до
+  // сохранения. Сюда она попадает, если нажать Save, пока картинка ещё
+  // грузится в редакторе.
+  if (descriptionImageSources(map.description).some((src) => src.startsWith("data:"))) {
+    return NextResponse.json(
+      { error: "An image in the description is still uploading. Wait a moment and save again." },
+      { status: 400 }
+    );
   }
 
   // И при создании, и при правке: иначе бесплатную карту подняли бы до
@@ -290,7 +301,7 @@ async function update(
   const db = getSupabaseAdmin();
   const { data: product, error } = await db
     .from("products")
-    .select("id, slug, state, creator_id, file_path, rejection_flags, image_url, media_changed_at")
+    .select("id, slug, state, creator_id, file_path, rejection_flags, image_url, description, media_changed_at")
     .eq("id", productId)
     .maybeSingle();
 
@@ -334,6 +345,13 @@ async function update(
 
   const previousGallery = await readGallery(productId);
   const imagesChanged = hasNewImage(map, product.image_url as string, previousGallery);
+  // Новая картинка ВНУТРИ описания — тоже картинка, которой модератор не
+  // видел (S-18, решение владельца 03.12). Требование отказа «замени
+  // скриншоты» ею не выполняется — там нужна галерея, поэтому отдельно.
+  const descriptionImagesChanged = hasNewDescriptionImage(
+    (product.description as string | null) ?? "",
+    map.description
+  );
 
   // Требования из отказа — те же, что проверяет форма перед отправкой.
   //
@@ -370,7 +388,7 @@ async function update(
   // решение владельца 17.11). Отказ ДО записи: иначе текст сохранился
   // бы, а картинки нет, и автор не понял бы, что из правки прошло.
   const approved = product.state === "live" || product.state === "hidden";
-  if (approved && (fileChanged || imagesChanged)) {
+  if (approved && (fileChanged || imagesChanged || descriptionImagesChanged)) {
     const until = mediaChangeBlockedUntil(
       product.media_changed_at as string | null,
       new Date()
@@ -414,7 +432,7 @@ async function update(
   const outcome = outcomeOfAuthorEdit(
     product.state as ProductState,
     fileChanged,
-    imagesChanged
+    imagesChanged || descriptionImagesChanged
   );
   if (outcome) {
     patch.state = outcome.state;
@@ -498,4 +516,10 @@ function hasNewImage(
 ): boolean {
   const before = new Set([previousCover, ...previousGallery]);
   return [map.coverUrl, ...map.galleryUrls].some((url) => !before.has(url));
+}
+
+/** Появилась ли в описании картинка, которой в прошлой версии не было. */
+function hasNewDescriptionImage(previousHtml: string, nextHtml: string): boolean {
+  const before = new Set(descriptionImageSources(previousHtml));
+  return descriptionImageSources(nextHtml).some((src) => !before.has(src));
 }
