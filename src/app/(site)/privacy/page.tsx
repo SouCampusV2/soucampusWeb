@@ -3,7 +3,6 @@ import Link from "next/link";
 import { FileText, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { HELP_BODY, HELP_CARD, HELP_CARDS, HELP_CARD_TITLE, HELP_DOT, HELP_H2, HELP_ICON, HELP_LINK, HelpPageHeader } from "@/components/HelpTabs";
 import { SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
-import { paypalEnabled } from "@/lib/payment-methods";
 
 // Политика конфиденциальности.
 //
@@ -168,11 +167,6 @@ const SECTIONS: Section[] = [
     paragraphs: [
       "Payments are handled by Stripe. Your card number never reaches this site. You type it on Stripe's own checkout page, and Stripe tells us only whether the payment succeeded and which items it covered.",
       "That means we cannot lose your card details, because we do not hold them. What Stripe does with them is governed by Stripe's own privacy policy.",
-      ...(paypalEnabled()
-        ? [
-            "If you choose PayPal, you sign in on PayPal's own page, not here. PayPal shares the payment with Stripe, and we again learn only whether it succeeded. PayPal's own privacy policy covers what it keeps.",
-          ]
-        : []),
     ],
   },
   // Discord-бот BoCampus (26.10). Текст — из пакета бота
@@ -233,9 +227,6 @@ const SECTIONS: Section[] = [
         text: "Hosting, and privacy-friendly analytics that set no cookies.",
       },
       { term: "Stripe", text: "Payments." },
-      ...(paypalEnabled()
-        ? [{ term: "PayPal", text: "Payments, only if you choose to pay with it." }]
-        : []),
       {
         term: "Hostinger",
         text: "Outgoing email, such as confirmation and password-reset messages and the receipt we send after a paid purchase, and our own server, which runs the Discord bot and the checks on uploaded files.",

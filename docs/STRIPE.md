@@ -59,21 +59,11 @@ conversion fee. Stripe Connect (if used later) has its own additional fees.
   reduces disputes and chargebacks. Per-product descriptors appear as
   "SOUCAMPUS* <product>".
 
-### PayPal (30.11)
-- Accepted through Stripe, not a separate PayPal integration: PayPal is one
-  more payment method on Stripe's checkout page. Available to Estonian
-  (EU) accounts; buyers can be anywhere. Needs a PayPal Business account
-  linked in Stripe Dashboard → Payment methods.
-- Confirmation is immediate, so `checkout.session.completed` covers it; no
-  `async_payment_succeeded` handling needed. Refunds go through Stripe.
-- Settlement: chosen in Stripe — funds go to the Stripe balance (owner's
-  choice, paid out with card money) rather than staying in PayPal.
-- Fees (from search results, verify in Dashboard): Stripe 0.2% + €0.10 per
-  PayPal charge, +2% with currency conversion, on top of PayPal's own fee.
-- Code: `src/lib/payment-methods.ts`, switch `STRIPE_PAYPAL=on` in Vercel.
-  Without PayPal enabled in the same Stripe mode, session creation fails for
-  every method, so the switch is set only after the Dashboard step. FAQ,
-  /privacy and /terms read the same switch. Steps — `OWNER-TASKS.md` п. 9.
+### PayPal — cancelled (03.12)
+- Was planned as one more method on Stripe's checkout page; code was written
+  on `dev` 30.11 behind a switch (commit `d9243f4`) and removed 03.12 before
+  reaching production: the owner could not open a PayPal Business account.
+  Card only. Don't propose again without a new reason.
 
 ### Fraud protection (Stripe Radar)
 - Paid Radar tiers are NOT enabled yet.

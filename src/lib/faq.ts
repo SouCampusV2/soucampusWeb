@@ -1,5 +1,4 @@
 import { BASE_RATE } from "@/lib/pricing";
-import { paypalEnabled } from "@/lib/payment-methods";
 
 // FAQ — короткие ответы на вопросы, которые задают перед заказом, и на
 // общие вопросы про карты Minecraft. Страница — /faq.
@@ -187,9 +186,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         question: "How do I pay for a shop map?",
         answer: [
-          paypalEnabled()
-            ? "By card or PayPal, on Stripe's checkout page. Prices are in euros. Your card or PayPal details go to Stripe and PayPal and never reach this site."
-            : "By card, on Stripe's checkout page. Prices are in euros. Your card details go to Stripe and never reach this site.",
+          "By card, on Stripe's checkout page. Prices are in euros. Your card details go to Stripe and never reach this site.",
         ],
       },
       {
