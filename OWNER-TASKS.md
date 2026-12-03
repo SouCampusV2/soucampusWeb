@@ -121,6 +121,30 @@ https://soucampus.online под креатором с живой картой (�
 дата и время; картинки — 5 раз в час вместо недели. Осталось: повторить
 шаги с новой картинкой и картинку в описании (Ctrl+V) после деплоя на dev.
 
+### 12. Привязка Discord — миграция и проверка на preview (04.12)
+
+⚠️ Порядок важен: код читает новую таблицу, без неё бесплатные карты
+отдают ошибку. Сначала тестовая база, проверка на preview, потом прод —
+и только потом мёрж в `master`.
+- [ ] Тестовая база → SQL Editor → прогнать
+      `supabase/migrations/20261204120000_discord_members.sql`.
+- [ ] Supabase → Authentication → URL Configuration: в Redirect URLs есть
+      `…/auth/callback**` для preview (как у Google) — должно уже быть.
+- [ ] На preview под обычным аккаунтом: «Get it for free» без Discord →
+      уводит в Settings с оранжевой плашкой.
+- [ ] Settings → Connect Discord → Discord спрашивает разрешение (в списке
+      есть «знать, на каких серверах…/участие») → назад в Settings, плашка
+      зелёная «On the server».
+- [ ] Получить бесплатную карту и скачать — работает.
+- [ ] Аккаунт, которого нет на сервере: плашка «Not on our server yet»,
+      Join the server → зайти → «I joined, check again» → зелёная.
+- [ ] Disconnect → скачивание бесплатной снова уводит в Settings.
+- [ ] Платная купленная карта скачивается без Discord.
+- [ ] Тот же Discord на втором аккаунте → «already connected to another
+      account».
+- [ ] Потом — прод-база тем же файлом, `select version from
+      ops.applied_migrations where version like '20261204%';` — одна строка.
+
 ## 🟢 Закрытые
 
 Подробности до 28.11 — в архивном снимке.

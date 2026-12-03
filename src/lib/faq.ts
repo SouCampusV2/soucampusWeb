@@ -172,6 +172,14 @@ export const FAQ_SECTIONS: FaqSection[] = [
         ],
       },
       {
+        // 04.12 — discord-access.ts, /settings#discord.
+        question: "Why do free maps need Discord?",
+        answer: [
+          "Free maps are for members of our Discord server. Connect your Discord account in Settings and join the server, and every free map unlocks. Paid maps don't need Discord at all.",
+        ],
+        link: { href: "/settings#discord", label: "Connect Discord" },
+      },
+      {
         question: "Who makes the maps in the shop?",
         answer: [
           "SouCampus and independent creators. Every map page names its creator, and the creator keeps the rights to the map.",

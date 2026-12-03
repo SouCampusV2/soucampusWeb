@@ -353,6 +353,17 @@ authenticated`: пишет `/api/download`, читает `/admin/downloads`, о�
 ушёл, поэтому опубликованный пост канал не меняет. `product_slug` — пост о
 карте маркетплейса (тоже не внешний ключ).
 
+### `discord_members` — кто из привязавших Discord на сервере (2026-12-04)
+
+Миграция `20261204120000`. `discord_id` (PK, цифры), `in_guild`, `source`
+(`oauth` — спросили Discord при привязке или «Check again»; `bot` — событие
+бота, следующим шагом), `checked_at`. RLS без политик и `revoke` у всех
+ролей: читает и пишет только сервер служебным ключом. Связка «аккаунт ↔
+Discord» — не здесь, а в `auth.identities` (Supabase `linkIdentity`, один
+Discord — один аккаунт). Правило «бесплатное — только привязанным и на
+сервере» — `src/lib/discord-access.ts`, замки в `/api/checkout` и
+`/api/download` (по `order_items.price_cents = 0`).
+
 ## 5.3. Схема `ops` — служебное, наружу не отдаётся (2026-08-22)
 
 Отдельная схема, а не таблица в `public`. Причина: PostgREST отдаёт наружу

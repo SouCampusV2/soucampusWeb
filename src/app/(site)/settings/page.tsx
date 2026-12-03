@@ -6,6 +6,10 @@ import { getCurrentUser } from "@/lib/current-user";
 import { readProfile, type Profile } from "@/lib/profiles";
 import { ProfileEditForm } from "@/components/ProfileEditForm";
 import { PageGlow } from "@/components/PageGlow";
+import { DiscordConnect, type DiscordNotice } from "@/components/DiscordConnect";
+import { DISCORD_SCOPES, getDiscordAccess, type DiscordAccess } from "@/lib/discord-access";
+
+const DISCORD_NOTICES: DiscordNotice[] = ["required", "ok", "not_member", "taken", "cancelled", "check_failed"];
 
 const displayFont = Unbounded({ weight: "800", subsets: ["latin"] });
 
@@ -18,7 +22,13 @@ export const metadata: Metadata = {
 // revalidate = 60 (подробно — в notifications/page.tsx).
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ discord?: string }>;
+}) {
+  const discordParam = (await searchParams).discord;
+  const discordNotice = DISCORD_NOTICES.find((n) => n === discordParam) ?? null;
   const supabase = await createSupabaseServer();
   const user = await getCurrentUser(supabase);
 
@@ -47,6 +57,15 @@ export default async function SettingsPage() {
       links: [],
     };
 
+  // Состояние Discord (04.12). Сбой чтения не роняет настройки — блок
+  // скажет, что статус не загрузился.
+  let discord: DiscordAccess | null = null;
+  try {
+    discord = await getDiscordAccess(user.id);
+  } catch (err) {
+    console.error("[settings] Discord:", err instanceof Error ? err.message : err);
+  }
+
   // max-w-6xl — рамка страницы по DESIGN.md: с 26.10 рядом с формой стоит
   // превью профиля. Колонки (5:7) держит сетка в ProfileEditForm.
   // px-6 — ВНУТРИ рамки, на её контейнере, а не на <main> (17.11, владелец:
@@ -66,6 +85,10 @@ export default async function SettingsPage() {
 
           <div className="mt-10">
             <ProfileEditForm initial={profile} userId={user.id} />
+          </div>
+
+          <div className="mt-10">
+            <DiscordConnect access={discord} notice={discordNotice} scopes={DISCORD_SCOPES} />
           </div>
 
         </div>

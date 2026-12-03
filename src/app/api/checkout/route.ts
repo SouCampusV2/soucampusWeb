@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getProduct } from "@/lib/products";
 import { checkoutEnv, freeOrderKey, recordPaidOrder } from "@/lib/orders";
+import { canGetFreeMaps, getDiscordAccess } from "@/lib/discord-access";
 import { hasPurchased } from "@/lib/purchases";
 import { getStripe } from "@/lib/stripe";
 import { SITE_URL } from "@/lib/site";
@@ -256,6 +257,24 @@ export async function POST(request: Request) {
   );
 
   if (totalCents === 0) {
+    // Бесплатные карты — только участникам Discord-сервера (04.12). Тот же
+    // замок стоит на скачивании; здесь — чтобы человек узнал об этом до
+    // того, как карта ляжет в покупки, а не на кнопке Download.
+    try {
+      if (!canGetFreeMaps(await getDiscordAccess(user.id))) {
+        return NextResponse.json(
+          {
+            error: "discord required",
+            message: "Free maps are for members of our Discord server. Connect your Discord in Settings.",
+          },
+          { status: 403 }
+        );
+      }
+    } catch (err) {
+      console.error("[checkout] проверка Discord упала:", err instanceof Error ? err.message : err);
+      return NextResponse.json({ error: "discord check failed" }, { status: 500 });
+    }
+
     const freeProducts = products.filter(
       (product): product is NonNullable<(typeof products)[number]> => product !== null
     );

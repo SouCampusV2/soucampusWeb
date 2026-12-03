@@ -42,6 +42,12 @@ export type DownloadGrant = {
   customerEmail: string;
   title: string;
   filePath: string | null;
+  /**
+   * Сколько заплачено за эту карту в этом заказе. 0 — получена бесплатно:
+   * такое скачивание требует привязанного Discord и участия на сервере
+   * (04.12, discord-access.ts). Заплатившего правило не касается.
+   */
+  paidCents: number;
 };
 
 type OrderRow = {
@@ -52,6 +58,7 @@ type OrderRow = {
     | {
         product_id: string;
         title: string;
+        price_cents: number | null;
         products: DeliveryRow | DeliveryRow[] | null;
       }[]
     | null;
@@ -88,7 +95,7 @@ export function deliverablePath(product: DeliveryRow | null | undefined): string
   return product.approved_file_path ?? null;
 }
 
-const GRANT_SELECT = `id, user_id, customer_email, created_at, order_items!inner(product_id, title, products(${DELIVERY_FIELDS}))`;
+const GRANT_SELECT = `id, user_id, customer_email, created_at, order_items!inner(product_id, title, price_cents, products(${DELIVERY_FIELDS}))`;
 
 function grantFrom(row: OrderRow | null | undefined, productId: string): DownloadGrant | null {
   if (!row) return null;
@@ -101,6 +108,7 @@ function grantFrom(row: OrderRow | null | undefined, productId: string): Downloa
     customerEmail: row.customer_email,
     title: item.title,
     filePath: deliverablePath(product),
+    paidCents: Number(item.price_cents ?? 0),
   };
 }
 
@@ -137,7 +145,10 @@ export async function grantBySession(
  * ⚠️ Правило должно совпадать с тем списком дословно: разойдутся —
  * человек увидит кнопку Download и получит 404.
  *
- * Из нескольких подходящих заказов берётся самый свежий.
+ * Из нескольких подходящих заказов берётся ОПЛАЧЕННЫЙ, если он есть, и
+ * только потом самый свежий (04.12): карту могли купить, а позже, когда
+ * она стала бесплатной, ещё и «получить». Свежий бесплатный заказ иначе
+ * потребовал бы Discord у того, кто за неё заплатил.
  */
 export async function grantForUser(
   userId: string,
@@ -150,11 +161,14 @@ export async function grantForUser(
     .eq("order_items.product_id", productId)
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
-    .limit(1);
+    .limit(20);
 
   if (error) throw new Error(`Не удалось проверить заказ: ${error.message}`);
 
-  return grantFrom((data as OrderRow[] | null)?.[0], productId);
+  const grants = ((data as OrderRow[] | null) ?? [])
+    .map((row) => grantFrom(row, productId))
+    .filter((g): g is DownloadGrant => g !== null);
+  return grants.find((g) => g.paidCents > 0) ?? grants[0] ?? null;
 }
 
 // Строка браузера нужна как «с какого устройства», и ей хватает начала.

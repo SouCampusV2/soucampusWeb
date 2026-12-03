@@ -152,6 +152,12 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
       // 409 — туда же: сервер отказался продавать уже купленную или
       // собственную карту и назвал её в message (аудит 2026-11, S-05).
       // Это тоже не сбой — человеку надо убрать позицию из корзины.
+      // 403 — бесплатная карта без привязанного Discord (04.12). Ведём
+      // туда, где это чинится: настройки называют, чего не хватает.
+      if (res.status === 403) {
+        window.location.assign("/settings?discord=required#discord");
+        return;
+      }
       if (res.status === 429 || res.status === 409) {
         const { message } = await readApiError(res);
         setLimitMessage(message ?? "Too many attempts. Try again in a few minutes.");

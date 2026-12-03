@@ -169,6 +169,18 @@ const SECTIONS: Section[] = [
       "That means we cannot lose your card details, because we do not hold them. What Stripe does with them is governed by Stripe's own privacy policy.",
     ],
   },
+  // Привязка Discord к аккаунту (04.12): что берём и зачем. Сверено с
+  // discord-access.ts и DiscordConnect.tsx — scope identify, email,
+  // guilds.members.read; ключ Discord не храним; таблица discord_members.
+  {
+    id: "discord-link",
+    title: "Connecting your Discord account",
+    paragraphs: [
+      "Free maps are for members of our Discord server, so to get them you connect your Discord account in Settings. Paid maps don't need it.",
+      "When you connect, Discord tells us your Discord user ID, name, avatar and email address, and whether you are a member of our server. We don't see your other servers, your messages or your friends. We ask Discord about membership at the moment you connect or press Check again, store the answer (yes or no, and when we asked) next to your Discord ID, and don't keep the key Discord gives us for that question.",
+      "You can disconnect Discord in Settings at any time. Free maps are then locked again until you reconnect; maps you paid for are not affected.",
+    ],
+  },
   // Discord-бот BoCampus (26.10). Текст — из пакета бота
   // (content/discord-terms-and-privacy.md), сверен с его кодом на 27.10.
   // Сервер бота — VPS Hostinger во Франкфурте (ответ владельца 26.10,

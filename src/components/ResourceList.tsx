@@ -46,10 +46,15 @@ function groupOf(p: OwnProduct): GroupKey {
 export function ResourceList({
   products,
   canAdd,
+  listClassName = "bg-zinc-100/70 dark:bg-zinc-950/60",
+  inputClassName = "bg-zinc-100 dark:bg-zinc-950/60",
 }: {
   products: OwnProduct[];
   /** false — пауза после тяжёлого отказа: кнопка вела бы на закрытую форму. */
   canAdd: boolean;
+  /** Фон блока строк группы и поля поиска — зависят от панели вокруг. */
+  listClassName?: string;
+  inputClassName?: string;
 }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -84,7 +89,7 @@ export function ResourceList({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search your maps"
-            className="h-10 w-full rounded-full bg-zinc-100 pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 dark:bg-zinc-950/60 dark:text-zinc-50"
+            className={`h-10 w-full rounded-full pl-10 pr-4 text-sm text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 dark:text-zinc-50 ${inputClassName}`}
           />
         </label>
         {/* Статус карт меняет модерация, а не владелец страницы. */}
@@ -107,7 +112,7 @@ export function ResourceList({
                   {group.title}
                   <span className="font-normal text-zinc-400">{items.length}</span>
                 </h3>
-                <ul className="overflow-hidden rounded-2xl bg-zinc-100/70 dark:bg-zinc-950/60">
+                <ul className={`overflow-hidden rounded-2xl ${listClassName}`}>
                   {items.map((product, i) => (
                     <ResourceRow key={product.id} product={product} first={i === 0} />
                   ))}
