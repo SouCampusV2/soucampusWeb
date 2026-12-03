@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { useRefresh } from "@/lib/useRefresh";
 import { useDismiss } from "@/lib/useDismiss";
-import { DotsThree, EyeSlash, Eye, Trash } from "@phosphor-icons/react";
+import Link from "next/link";
+import { ArrowSquareOut, DotsThree, EyeSlash, Eye, LinkSimple, Trash } from "@phosphor-icons/react";
 import { BUTTON_PILL, DANGER_COLORS } from "@/components/Button";
 import type { ProductState } from "@/lib/products";
 
@@ -21,9 +22,15 @@ export function ResourceActions({
   productId,
   title,
   state,
+  slug,
+  onMarketplace = false,
 }: {
   productId: string;
   title: string;
+  /** Для пунктов «посмотреть на витрине» и «скопировать ссылку» (04.12). */
+  slug?: string;
+  /** Карта на витрине — только тогда у неё есть публичная страница. */
+  onMarketplace?: boolean;
   /**
    * Состояние карты — одно значение вместо трёх пропсов, которые раньше
    * приходилось согласовывать между собой на каждой странице.
@@ -36,6 +43,7 @@ export function ResourceActions({
   const [typed, setTyped] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   // Клик мимо закрывает меню. Без этого оно остаётся висеть, пока не
@@ -105,6 +113,36 @@ export function ResourceActions({
 
       {open && (
         <div className="absolute right-0 top-[calc(100%+8px)] z-20 w-56 overflow-hidden rounded-2xl border border-zinc-200 bg-[#fbfbff] p-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
+          {/* Витрина и ссылка — первыми: это частые и безопасные
+              действия, опасное «удалить» остаётся последним (04.12). */}
+          {onMarketplace && slug && (
+            <>
+              <Link
+                href={`/marketplace/${slug}`}
+                onClick={() => setOpen(false)}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-zinc-700 transition-colors hover:bg-zinc-950/[0.05] disabled:opacity-60 dark:text-zinc-300 dark:hover:bg-zinc-50/[0.06]"
+              >
+                <ArrowSquareOut size={16} />
+                View on the marketplace
+              </Link>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(`${window.location.origin}/marketplace/${slug}`);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  } catch {
+                    setError("Couldn't copy the link.");
+                  }
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-zinc-700 transition-colors hover:bg-zinc-950/[0.05] disabled:opacity-60 dark:text-zinc-300 dark:hover:bg-zinc-50/[0.06]"
+              >
+                <LinkSimple size={16} />
+                {copied ? "Link copied" : "Copy link"}
+              </button>
+            </>
+          )}
           {canHide && (
             <button
               type="button"

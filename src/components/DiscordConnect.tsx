@@ -72,7 +72,10 @@ export function DiscordConnect({
     });
     if (error) {
       setPending(null);
-      setError("Couldn't reach Discord. Please try again.");
+      // Текст Supabase показываем как есть: «Manual linking is disabled»,
+      // «Unsupported provider» и подобное — это настройки проекта, и без
+      // точной причины их не найти (04.12, первая проверка на preview).
+      setError(`Couldn't reach Discord: ${error.message}`);
     }
   }
 
@@ -87,7 +90,10 @@ export function DiscordConnect({
     });
     if (error) {
       setPending(null);
-      setError("Couldn't reach Discord. Please try again.");
+      // Текст Supabase показываем как есть: «Manual linking is disabled»,
+      // «Unsupported provider» и подобное — это настройки проекта, и без
+      // точной причины их не найти (04.12, первая проверка на preview).
+      setError(`Couldn't reach Discord: ${error.message}`);
     }
   }
 

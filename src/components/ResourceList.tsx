@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Eye, MagnifyingGlass, PencilSimple, Plus } from "@phosphor-icons/react";
+import { MagnifyingGlass, PencilSimple, Plus } from "@phosphor-icons/react";
 import { BUTTON_COLORS, BUTTON_PILL } from "@/components/Button";
 import { RefreshButton } from "@/components/RefreshButton";
 import { ResourceActions } from "@/components/ResourceActions";
@@ -110,9 +110,15 @@ export function ResourceList({
                 <h3 className="mb-2.5 flex items-center gap-2 px-1 text-sm font-semibold text-zinc-950 dark:text-zinc-50">
                   <span aria-hidden className={`h-2 w-2 rounded-full ${group.dot}`} />
                   {group.title}
-                  <span className="font-normal text-zinc-400">{items.length}</span>
+                  {/* Число — плашкой, а не бледной цифрой: zinc-400 на
+                      стекле почти пропадал (04.12, владелец). */}
+                  <span className="rounded-full bg-zinc-950/[0.07] px-2 py-0.5 text-xs font-semibold text-zinc-700 dark:bg-zinc-50/[0.1] dark:text-zinc-200">
+                    {items.length}
+                  </span>
                 </h3>
-                <ul className={`overflow-hidden rounded-2xl ${listClassName}`}>
+                {/* ⚠️ Без overflow-hidden: он обрезал меню «⋯» последней
+                    строки, и выпадашка пряталась под следующей группой (04.12). */}
+                <ul className={`rounded-2xl ${listClassName}`}>
                   {items.map((product, i) => (
                     <ResourceRow key={product.id} product={product} first={i === 0} />
                   ))}
@@ -133,52 +139,69 @@ function ResourceRow({ product, first }: { product: OwnProduct; first: boolean }
   // форму. Кнопка всё равно второстепенная: главная на странице одна,
   // Add a map (04.12, владелец).
   const fixing = product.state === "rejected" || product.state === "suspended";
+  const onMarketplace = product.state === "live" && product.creatorActive;
 
   return (
     <li
       className={`p-3 ${first ? "" : "border-t border-zinc-950/[0.05] dark:border-zinc-50/[0.05]"}`}
     >
       <div className="flex items-center gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={product.image} alt="" className="h-14 w-24 shrink-0 rounded-xl object-cover" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-semibold text-zinc-950 dark:text-zinc-50">
-              {product.title}
-            </span>
-            {badge && (
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.className}`}>
-                {badge.label}
+        {/* Картинка и название — ссылка на витрину, если карта там есть
+            (04.12, владелец: вместо отдельного глазика). У остальных
+            публичной страницы нет (RLS), ссылка вела бы в 404 — там это
+            просто текст. */}
+        <MaybeLink
+          href={onMarketplace ? `/marketplace/${product.slug}` : null}
+          className="group flex min-w-0 flex-1 items-center gap-4"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={product.image}
+            alt=""
+            className={`h-14 w-24 shrink-0 rounded-xl object-cover ${onMarketplace ? "transition-opacity group-hover:opacity-85" : ""}`}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`truncate font-semibold text-zinc-950 dark:text-zinc-50 ${onMarketplace ? "group-hover:text-orange-600 dark:group-hover:text-orange-400" : ""}`}
+              >
+                {product.title}
               </span>
-            )}
+              {badge && (
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.className}`}>
+                  {badge.label}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{product.price}</p>
           </div>
-          <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{product.price}</p>
-        </div>
+        </MaybeLink>
 
+        {/* Edit на одном месте во всех строках (04.12): справа всегда две
+            вещи — Edit и «⋯». У удалённой карты Edit нет, но место под
+            него держим, чтобы «⋯» не прыгал. */}
         <div className="flex shrink-0 items-center gap-1">
-          {/* Правку удалённой карты не предлагаем: форма её не сохранит. */}
-          {product.state !== "deleted" && (
+          {product.state !== "deleted" ? (
             <Link
               href={`/resources/${product.slug}/edit`}
-              className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
+              className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary} w-24`}
             >
               {fixing ? "Fix" : "Edit"}
               <PencilSimple size={16} weight="bold" />
             </Link>
+          ) : (
+            <span aria-hidden className="w-24" />
           )}
-          {/* Витрина — только у той, что на ней и есть: у остальных
-              публичной страницы нет (RLS), ссылка вела бы в 404. */}
-          {product.state === "live" && product.creatorActive && (
-            <Link
-              href={`/marketplace/${product.slug}`}
-              aria-label={`View ${product.title} on the marketplace`}
-              title="View on the marketplace"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-950/[0.05] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-50/[0.06] dark:hover:text-zinc-50"
-            >
-              <Eye size={18} />
-            </Link>
-          )}
-          <ResourceActions productId={product.id} title={product.title} state={product.state} />
+          {/* Обёртка держит ширину и у удалённой карты, где меню нет. */}
+          <div className="w-10">
+            <ResourceActions
+              productId={product.id}
+              title={product.title}
+              state={product.state}
+              slug={product.slug}
+              onMarketplace={onMarketplace}
+            />
+          </div>
         </div>
       </div>
 
@@ -250,4 +273,21 @@ function reasonOf(p: OwnProduct): { label: string; text: string } | null {
     };
   }
   return null;
+}
+
+function MaybeLink({
+  href,
+  className,
+  children,
+}: {
+  href: string | null;
+  className: string;
+  children: React.ReactNode;
+}) {
+  if (!href) return <div className={className}>{children}</div>;
+  return (
+    <Link href={href} className={className} title="View on the marketplace">
+      {children}
+    </Link>
+  );
 }

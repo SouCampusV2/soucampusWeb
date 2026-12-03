@@ -12,6 +12,7 @@ import { LocalTime } from "@/components/LocalTime";
 import { PageGlow } from "@/components/PageGlow";
 import { Button } from "@/components/Button";
 import { ResourceList } from "@/components/ResourceList";
+import { ResourcesTabs } from "@/components/ResourcesTabs";
 import { CreatorStatusCard } from "@/components/CreatorStatusCard";
 import {
   getOwnApplication,
@@ -44,7 +45,10 @@ export default async function ResourcesPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const tab = (await searchParams).tab === "sales" ? "sales" : "maps";
+  // ?tab=analytics — открыть сразу вторую вкладку (ссылка, перезагрузка).
+  // sales — старое имя вкладки, жило один день; принимаем и его.
+  const tabParam = (await searchParams).tab;
+  const tab = tabParam === "analytics" || tabParam === "sales" ? "analytics" : "resources";
   const supabase = await createSupabaseServer();
   const user = await getCurrentUser(supabase);
 
@@ -151,38 +155,18 @@ export default async function ResourcesPage({
             // белая панель с тенью без обводки и серый поиск — вариант 2).
             // Две вкладки: карты — простым списком без цифр, продажи —
             // отдельно, место под графики на потом.
-            <>
-              <nav aria-label="Resources sections" className="mt-10 flex justify-center">
-                <div className="inline-flex rounded-full bg-zinc-950/[0.05] p-1 dark:bg-zinc-50/[0.06]">
-                  {(
-                    [
-                      ["maps", "Maps", "/resources"],
-                      ["sales", "Sales", "/resources?tab=sales"],
-                    ] as const
-                  ).map(([key, label, href]) => (
-                    <Link
-                      key={key}
-                      href={href}
-                      aria-current={tab === key ? "page" : undefined}
-                      className={`inline-flex h-9 items-center rounded-full px-5 text-sm font-semibold transition-colors ${
-                        tab === key
-                          ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-50"
-                          : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50"
-                      }`}
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              </nav>
-              <section className="mt-6 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_32px_-12px_rgb(0_0_0/0.15)] dark:bg-zinc-900/60 sm:p-6">
-                {tab === "sales" ? (
-                  <SalesPanel products={products} sales={sales} />
-                ) : (
-                  <ResourceList products={products} canAdd={!blockedUntil} />
-                )}
-              </section>
-            </>
+            <ResourcesTabs
+              initial={tab}
+              resources={
+                <ResourceList
+                  products={products}
+                  canAdd={!blockedUntil}
+                  listClassName="bg-white/70 dark:bg-zinc-950/40"
+                  inputClassName="bg-white/80 dark:bg-zinc-950/50"
+                />
+              }
+              analytics={<SalesPanel products={products} sales={sales} />}
+            />
           )}
         </div>
       </section>
@@ -226,7 +210,7 @@ function SalesPanel({
           No sales or downloads yet. They show up here as soon as someone gets one of your maps.
         </p>
       ) : (
-        <ul className="mt-6 overflow-hidden rounded-2xl bg-zinc-100/70 dark:bg-zinc-950/60">
+        <ul className="mt-6 rounded-2xl bg-white/70 dark:bg-zinc-950/40">
           {rows.map(({ product, s }, i) => {
             const isFree = s.revenueCents === 0;
             return (
@@ -281,7 +265,7 @@ function SalesPanel({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-zinc-100/70 px-4 py-3 dark:bg-zinc-950/60">
+    <div className="rounded-2xl bg-white/70 px-4 py-3 dark:bg-zinc-950/40">
       <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
       <p className="mt-1 text-2xl font-bold text-zinc-950 dark:text-zinc-50">{value}</p>
     </div>
