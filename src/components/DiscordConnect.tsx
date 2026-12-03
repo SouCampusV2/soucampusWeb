@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowSquareOut, ArrowsClockwise, CheckCircle, DiscordLogo, Warning } from "@phosphor-icons/react";
+import { ArrowSquareOut, ArrowsClockwise, Check, CheckCircle, DiscordLogo, Warning } from "@phosphor-icons/react";
 import { BUTTON_COLORS, BUTTON_PILL, NEW_TAB } from "@/components/Button";
 import { createSupabaseBrowser } from "@/lib/supabase-browser";
 import { DISCORD_INVITE } from "@/lib/site";
@@ -130,10 +130,44 @@ export function DiscordConnect({
         <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">Discord</h2>
       </div>
       <p className="mt-2 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
-        Free maps are for members of our Discord server. Connect your Discord
-        account and join the server to get and download them. Paid maps don&apos;t
+        Free maps are for members of our Discord server. Paid maps don&apos;t
         need it.
       </p>
+
+      {/* Что ждёт человека — заранее, тремя шагами (04.12, владелец:
+          «надо объяснить, чтобы человек понимал»). Сделанный шаг
+          отмечается галочкой, так видно, на каком он сейчас. */}
+      <ol className="mt-4 space-y-2 text-sm">
+        {[
+          {
+            done: !!access?.linked,
+            text: "Connect your Discord account. Discord asks you to allow it, then sends you back here.",
+          },
+          {
+            done: access?.inGuild === true,
+            text: "Join our Discord server, if you're not there yet. The button appears here after step 1.",
+          },
+          {
+            done: access?.inGuild === true,
+            text: "Press Check again. We ask Discord once more, and every free map unlocks.",
+          },
+        ].map((step, i) => (
+          <li key={i} className="flex items-start gap-3">
+            <span
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                step.done
+                  ? "bg-lime-500 text-zinc-950 dark:bg-lime-400"
+                  : "bg-zinc-950/[0.07] text-zinc-700 dark:bg-zinc-50/[0.1] dark:text-zinc-200"
+              }`}
+            >
+              {step.done ? <Check size={14} weight="bold" aria-label="Done" /> : i + 1}
+            </span>
+            <span className={`pt-0.5 ${step.done ? "text-zinc-500 line-through decoration-zinc-400/60 dark:text-zinc-500" : "text-zinc-700 dark:text-zinc-300"}`}>
+              {step.text}
+            </span>
+          </li>
+        ))}
+      </ol>
 
       {shown && (
         <p className={`mt-4 rounded-2xl px-4 py-3 text-sm ${TONE[shown.tone]}`}>{shown.text}</p>
