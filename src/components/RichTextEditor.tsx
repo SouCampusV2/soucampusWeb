@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
@@ -36,13 +36,36 @@ export function RichTextEditor({
   content,
   onReady,
   onPickImage,
+  onImageFile,
 }: {
   /** Готовый HTML — только у формы правки; при загрузке новой карты пусто. */
   content?: string;
   /** Обычно setState-сеттер формы: его identity стабильна между рендерами. */
   onReady: (editor: Editor | null) => void;
   onPickImage: () => void;
+  /**
+   * Картинка, которую вставили из буфера (Ctrl+V) или перетащили в поле
+   * (04.12, просьба владельца). Форма грузит её тем же путём, что и
+   * кнопку на панели: шлюз, сканер, пересборка. Сам редактор файл в текст
+   * не кладёт — иначе в описании оказался бы data:-адрес мимо всех
+   * проверок (S-18).
+   */
+  onImageFile?: (file: File) => void;
 }) {
+  // useEditor читает настройки один раз — свежий колбэк держим в ref,
+  // иначе вставка звала бы форму в состоянии первого рендера.
+  const onImageFileRef = useRef(onImageFile);
+  useEffect(() => {
+    onImageFileRef.current = onImageFile;
+  }, [onImageFile]);
+
+  // Первая картинка из буфера или из перетаскивания; null — не картинка,
+  // пусть редактор вставит текст как обычно.
+  function imageFrom(files: FileList | null | undefined): File | null {
+    if (!files) return null;
+    return Array.from(files).find((f) => f.type.startsWith("image/")) ?? null;
+  }
+
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -50,13 +73,46 @@ export function RichTextEditor({
       // Картинки прямо в тексте описания — как на BuiltByBit, где
       // описание это полноценная страница со скринами между блоками,
       // а не только галерея сверху.
-      Image.configure({ HTMLAttributes: { class: "rounded-xl" } }),
+      //
+      // Размер тянется за уголки (04.12): ширина сохраняется атрибутом
+      // width, высота следует пропорции. Санитайзер пропускает только
+      // число (sanitize.ts), на витрине картинка всё равно не шире текста.
+      Image.configure({
+        HTMLAttributes: { class: "rounded-xl" },
+        resize: {
+          enabled: true,
+          directions: ["top-left", "top-right", "bottom-left", "bottom-right"],
+          minWidth: 80,
+          minHeight: 40,
+          alwaysPreserveAspectRatio: true,
+        },
+      }),
       // Таблицы — ими креаторы описывают версии/форматы файлов.
       TableKit.configure({ table: { resizable: false } }),
     ],
     content,
     immediatelyRender: false,
-    editorProps: { attributes: { class: EDITOR_CONTENT_CLASS } },
+    editorProps: {
+      attributes: { class: EDITOR_CONTENT_CLASS },
+      // true — «обработали сами», редактор дальше не идёт. Картинку из
+      // буфера (скриншот, «копировать изображение») забираем как файл;
+      // при копировании со страницы браузер кладёт рядом ещё и HTML с
+      // чужим адресом — его намеренно пропускаем.
+      handlePaste: (_view, event) => {
+        const file = imageFrom(event.clipboardData?.files);
+        if (!file || !onImageFileRef.current) return false;
+        event.preventDefault();
+        onImageFileRef.current(file);
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        const file = imageFrom((event as DragEvent).dataTransfer?.files);
+        if (!file || !onImageFileRef.current) return false;
+        event.preventDefault();
+        onImageFileRef.current(file);
+        return true;
+      },
+    },
   });
 
   useEffect(() => {

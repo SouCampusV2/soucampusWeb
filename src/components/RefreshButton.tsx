@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowsClockwise } from "@phosphor-icons/react";
+import { BUTTON_COLORS, BUTTON_PILL } from "@/components/Button";
 
 // «Обновить» на странице, которая живёт серверными данными.
 //
@@ -22,11 +23,19 @@ import { ArrowsClockwise } from "@phosphor-icons/react";
 // человек жмёт второй и третий раз.
 export function RefreshButton({
   label = "Refresh",
+  text,
   className = "",
   onRefresh,
 }: {
-  /** Подпись для скринридера; на экране только иконка. */
+  /** Подпись для скринридера (и подсказка при наведении). */
   label?: string;
+  /**
+   * Надпись на самой кнопке. Есть — кнопка становится обычной
+   * второстепенной пилюлей с иконкой справа, как соседние кнопки сайта
+   * (04.12, владелец: голая серая иконка рядом с оранжевой «Add a map»
+   * выглядела чужой). Нет — прежняя круглая иконка, как в админке.
+   */
+  text?: string;
   className?: string;
   /**
    * Своё обновление вместо серверного перерендера.
@@ -57,6 +66,29 @@ export function RefreshButton({
   }
 
   const busy = pending || spinning;
+  const icon = (
+    <ArrowsClockwise
+      size={text ? 16 : 18}
+      weight="bold"
+      className={busy ? "animate-spin" : undefined}
+    />
+  );
+
+  if (text) {
+    return (
+      <button
+        type="button"
+        onClick={refresh}
+        disabled={busy}
+        aria-label={label}
+        title={label}
+        className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary} disabled:cursor-wait disabled:opacity-100 ${className}`}
+      >
+        {text}
+        {icon}
+      </button>
+    );
+  }
 
   return (
     <button
@@ -67,11 +99,7 @@ export function RefreshButton({
       title={label}
       className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-950/[0.05] disabled:cursor-wait dark:text-zinc-400 dark:hover:bg-zinc-50/[0.06] ${className}`}
     >
-      <ArrowsClockwise
-        size={18}
-        weight="bold"
-        className={busy ? "animate-spin" : undefined}
-      />
+      {icon}
     </button>
   );
 }

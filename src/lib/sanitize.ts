@@ -66,7 +66,10 @@ export function sanitizeDescription(
     // onerror и прочие) сюда не попадают в принципе — их нет в списке.
     allowedAttributes: {
       a: ["href", "target", "rel"],
-      img: ["src", "alt"],
+      // width — размер, который автор вытянул в редакторе (04.12). Только
+      // число: проверка в transformTags ниже. Высоты нет намеренно —
+      // её считает браузер по пропорции (height: auto в базовых стилях).
+      img: ["src", "alt", "width"],
       th: ["colspan", "rowspan"],
       td: ["colspan", "rowspan"],
     },
@@ -118,6 +121,13 @@ export function sanitizeDescription(
     // страницы; nofollow и ugc говорят поисковику, что ссылку поставил
     // пользователь, а не мы.
     transformTags: {
+      img: (tagName, attribs) => {
+        const { width, ...rest } = attribs;
+        return {
+          tagName,
+          attribs: /^\d{1,4}$/.test(width ?? "") ? { ...rest, width } : rest,
+        };
+      },
       a: (tagName, attribs) => {
         if (!isAllowedDescriptionLink(attribs.href)) {
           return { tagName: "span", attribs: {} };

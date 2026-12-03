@@ -32,7 +32,6 @@ import {
 import { uploadImage, uploadMapFile } from "@/lib/upload-client";
 import { createMap } from "@/lib/map-client";
 import { TextField, PriceField, RequiredMark, RequiredLegend } from "@/components/MapFormParts";
-import { VirusCheckedNote } from "@/components/VirusCheckedNote";
 import {
   checkImageFile,
   checkMapFile,
@@ -137,14 +136,12 @@ export function UploadMapForm({
   // сиротой — приемлемо, это несколько килобайт в своей же папке.
   const descImageInput = useRef<HTMLInputElement>(null);
 
-  // Прошла ли последняя картинка описания антивирус (24.11) — под
-  // редактором «✓ Image checked for viruses». null — ещё не вставляли.
-  const [descChecked, setDescChecked] = useState<boolean | null>(null);
+  // Картинка описания грузится — сканер занимает секунды (см. EditMapForm).
+  const [descUploading, setDescUploading] = useState(false);
 
-  async function insertDescriptionImage(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !editor) return;
+  // Один путь для кнопки на панели, Ctrl+V и перетаскивания (04.12).
+  async function addDescriptionImage(file: File) {
+    if (!editor) return;
     const problem = await checkImageFile(file);
     if (problem) {
       setError(problem);
@@ -155,12 +152,21 @@ export function UploadMapForm({
     // Через шлюз (/api/creator/image): путь строит сервер, он же
     // проверяет права, вес и первые байты уже загруженного объекта.
     // Проверка выше осталась удобством — она бережёт время и трафик.
+    setDescUploading(true);
     try {
-      const url = await uploadImage(file, "product", setDescChecked);
+      const url = await uploadImage(file, "product");
       editor.chain().focus().setImage({ src: url }).run();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't upload the image.");
+    } finally {
+      setDescUploading(false);
     }
+  }
+
+  function insertDescriptionImage(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void addDescriptionImage(file);
   }
 
   async function pickMapFile(event: React.ChangeEvent<HTMLInputElement>) {
@@ -336,6 +342,7 @@ export function UploadMapForm({
             <RichTextEditor
               onReady={setEditor}
               onPickImage={() => descImageInput.current?.click()}
+              onImageFile={(file) => void addDescriptionImage(file)}
             />
             <input
               ref={descImageInput}
@@ -345,14 +352,10 @@ export function UploadMapForm({
               className="hidden"
             />
             <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-              Add screenshots and tables anywhere in the description. This is the
-              full page buyers read.
+              {descUploading
+                ? "Uploading the image…"
+                : "Add screenshots and tables anywhere in the description: paste or drop an image right into the text, drag its corners to resize. This is the full page buyers read."}
             </p>
-            {descChecked && (
-              <div className="mt-2">
-                <VirusCheckedNote>Image checked for viruses</VirusCheckedNote>
-              </div>
-            )}
           </div>
 
           {/* Map file */}
@@ -391,15 +394,16 @@ export function UploadMapForm({
         </p>
       )}
 
-      <div className="flex gap-3">
-        <Button type="submit" variant="primary" loading={pending} disabled={pending} className="flex-1">
+      {/* Своя ширина, справа — как в форме правки (04.12). */}
+      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-start">
+        <Button type="submit" variant="primary" loading={pending} disabled={pending} className="w-full sm:w-56">
           {pending ? STAGE_LABEL[stage] : "Submit for review"}
         </Button>
         {/* Отмена обязана возвращать туда, откуда пришли. 28.08 форма
             переехала в админку, а Cancel остался указывать в кабинет
             автора и уводил не туда. С тех пор у формы две двери, поэтому
             адрес приходит от страницы. */}
-        <Button href={cancelHref} variant="secondary" className="flex-1">
+        <Button href={cancelHref} variant="secondary" className="w-full sm:w-40">
           Cancel
         </Button>
       </div>

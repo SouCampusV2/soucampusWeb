@@ -384,24 +384,38 @@ async function update(
     }
   }
 
-  // Файл и картинки одобренной карты — не чаще раза в неделю (S-18,
-  // решение владельца 17.11). Отказ ДО записи: иначе текст сохранился
-  // бы, а картинки нет, и автор не понял бы, что из правки прошло.
+  // Лимиты одобренной карты (S-18). Отказ ДО записи: иначе текст
+  // сохранился бы, а картинки нет, и автор не понял бы, что из правки
+  // прошло.
+  //   файл     — раз в неделю (решение владельца 17.11);
+  //   картинки — до пяти отправок на проверку в час на карту (04.12,
+  //              владелец: неделя на картинки — слишком строго, каждая
+  //              такая правка всё равно идёт к человеку в очередь).
+  // ⚠️ Форма проверяет недельный лимит файла ещё ДО загрузки (она знает
+  // media_changed_at), чтобы не гнать файл через сканер ради отказа;
+  // здесь — тот же отказ для запроса мимо формы.
   const approved = product.state === "live" || product.state === "hidden";
-  if (approved && (fileChanged || imagesChanged || descriptionImagesChanged)) {
+  if (approved && fileChanged) {
     const until = mediaChangeBlockedUntil(
       product.media_changed_at as string | null,
       new Date()
     );
     if (until) {
-      const date = until.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "long",
-        timeZone: "UTC",
-      });
       return NextResponse.json(
         {
-          error: `The file and images of a live map can be replaced once a week. Next change from ${date}. Text and price you can edit now.`,
+          error: `The map file of a live map can be replaced once a week. Next file change from ${formatUntilUtc(until)}. Text, price and images you can change now.`,
+        },
+        { status: 429 }
+      );
+    }
+  }
+  if (approved && !fileChanged && (imagesChanged || descriptionImagesChanged)) {
+    const limited = await enforceRateLimit("map-images", productId);
+    if (limited) {
+      const retry = Number(limited.headers.get("Retry-After") ?? "0");
+      return NextResponse.json(
+        {
+          error: `New images can go to review up to 5 times an hour. Try again in ${Math.max(1, Math.ceil(retry / 60))} min.`,
         },
         { status: 429 }
       );
@@ -438,8 +452,10 @@ async function update(
     patch.state = outcome.state;
     patch.submission_kind = outcome.submissionKind;
     // Отметка для недельного лимита — только когда в очередь ушла
-    // ОДОБРЕННАЯ карта. Исправления после отказа не ограничены.
-    if (approved) patch.media_changed_at = new Date().toISOString();
+    // ОДОБРЕННАЯ карта с НОВЫМ ФАЙЛОМ. Картинки с 04.12 считает свой
+    // часовой лимит (map-images), неделю они больше не запускают.
+    // Исправления после отказа не ограничены.
+    if (approved && fileChanged) patch.media_changed_at = new Date().toISOString();
     // Прошлый вердикт стирается: модератор должен смотреть свежую
     // версию, а не заметку к прошлой. Причина СНЯТИЯ (suspension_reason)
     // при этом не трогается — снят ли повод, решает он же.
@@ -522,4 +538,16 @@ function hasNewImage(
 function hasNewDescriptionImage(previousHtml: string, nextHtml: string): boolean {
   const before = new Set(descriptionImageSources(previousHtml));
   return descriptionImageSources(nextHtml).some((src) => !before.has(src));
+}
+
+/**
+ * «10 December, 14:05 UTC» — день И время (04.12, владелец: «до 10
+ * числа» без часа непонятно, можно ли уже вечером 10-го). UTC с подписью:
+ * сервер не знает часового пояса автора, а форма, которая знает,
+ * показывает то же самое заранее уже в местном времени.
+ */
+function formatUntilUtc(until: Date): string {
+  const day = until.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  const time = until.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  return `${day}, ${time} UTC`;
 }

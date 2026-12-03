@@ -92,25 +92,6 @@ export default async function ResourcesPage() {
           >
             Your resources
           </h1>
-          {/* Кнопки шапки — только когда карты уже есть. «Добавить» в
-              пустом списке была бы вторым таким же призывом рядом с
-              большим блоком ниже; «обновить» без карт и тем более без
-              статуса креатора проверять нечего (24.11, владелец). */}
-          {creator && products.length > 0 && (
-            <div className="mt-6 flex items-center justify-center gap-2">
-              {/* Статус карт меняет модерация, а не владелец страницы:
-                  одобрили, сняли, отклонили — узнать об этом можно было
-                  только перезагрузкой. */}
-              <RefreshButton label="Check the status of your maps" />
-              {/* Под паузой кнопку не показываем: она вела бы на
-                  форму, с которой человека сразу разворачивает. */}
-              {!blockedUntil && (
-                <Button href="/resources/new" size="sm">
-                  Add a map
-                </Button>
-              )}
-            </div>
-          )}
 
           {/* Три состояния, и порядок проверок важен. Ещё не креатор —
               показываем заявку, а не «добавь первую карту»: кнопка вела
@@ -162,11 +143,51 @@ export default async function ResourcesPage() {
               </div>
             </div>
           ) : (
-            <ul className="mt-10 space-y-3">
-              {products.map((product) => (
-                <ResourceRow key={product.id} product={product} sales={sales[product.id]} />
-              ))}
-            </ul>
+            // Общий контейнер вокруг карт (04.12, владелец: «Add a map»
+            // висела под заголовком страницы, отдельно от того, к чему
+            // относится). Теперь у списка своя шапка — что это за список,
+            // что с ним можно делать, — и кнопки живут в ней, рядом с
+            // картами.
+            <section className="mt-10 rounded-3xl border border-zinc-200 bg-[#fbfbff] p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0 max-w-md">
+                  <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+                    Your maps{" "}
+                    <span className="font-normal text-zinc-500 dark:text-zinc-400">
+                      · {products.length}
+                    </span>
+                  </h2>
+                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    Everything you&apos;ve uploaded: live, in review and
+                    rejected. Text and price change right away; a new file or
+                    new images go back to review first.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {/* Статус карт меняет модерация, а не владелец страницы:
+                      одобрили, сняли, отклонили — узнать об этом можно было
+                      только перезагрузкой. */}
+                  <RefreshButton label="Check the status of your maps" text="Refresh" />
+                  {/* Под паузой кнопку не показываем: она вела бы на
+                      форму, с которой человека сразу разворачивает. */}
+                  {!blockedUntil && (
+                    <Link
+                      href="/resources/new"
+                      className={`${BUTTON_PILL} ${BUTTON_COLORS.primary}`}
+                    >
+                      Add a map
+                      <Plus size={16} weight="bold" />
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              <ul className="mt-5 space-y-3">
+                {products.map((product) => (
+                  <ResourceRow key={product.id} product={product} sales={sales[product.id]} />
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       </section>
@@ -177,7 +198,10 @@ export default async function ResourcesPage() {
 function ResourceRow({ product, sales }: { product: OwnProduct; sales?: MapSales }) {
   const free = sales ? sales.revenueCents === 0 : false;
   return (
-    <li className="rounded-2xl border border-zinc-200 bg-[#fbfbff] p-4 dark:border-zinc-800 dark:bg-zinc-950">
+    // Внутри общего контейнера строка — белая карточка на его светлом
+    // фоне: та же рамка, но без второго такого же фона, иначе контейнер
+    // и строки сливаются в одно поле.
+    <li className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
