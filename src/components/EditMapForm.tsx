@@ -18,7 +18,7 @@ import { FileArrowUp, Warning } from "@phosphor-icons/react";
 import { Button } from "@/components/Button";
 import { SelectField } from "@/components/SelectField";
 import { TextField, PriceField, RequiredMark, RequiredLegend } from "@/components/MapFormParts";
-import { VirusCheckedNote } from "@/components/VirusCheckedNote";
+import { mediaChangeBlockedUntil } from "@/lib/map-submission";
 import {
   SHOP_CATEGORIES,
   type ProductCategory,
@@ -112,8 +112,10 @@ export function EditMapForm({
   const [pending, setPending] = useState(false);
 
   const descImageInput = useRef<HTMLInputElement>(null);
-  // Как в форме загрузки: прошла ли картинка описания антивирус (24.11).
-  const [descChecked, setDescChecked] = useState<boolean | null>(null);
+  // Картинка описания грузится (кнопка, Ctrl+V или перетаскивание) —
+  // сканер на сервере занимает секунды, и без подписи вставка выглядела
+  // бы так, будто ничего не произошло.
+  const [descUploading, setDescUploading] = useState(false);
 
   // Редактор кладёт себя сюда, когда догрузится (см. RichTextEditor).
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -159,30 +161,58 @@ export function EditMapForm({
   const isResubmit = product.state === "rejected" || product.state === "suspended";
   const guard = useUnsavedGuard(changed, pending);
 
-  async function insertDescriptionImage(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !editor) return;
+  // Один путь для картинки описания, откуда бы она ни пришла: кнопка на
+  // панели, буфер обмена или перетаскивание (04.12).
+  async function addDescriptionImage(file: File) {
+    if (!editor) return;
     const problem = await checkImageFile(file);
     if (problem) {
       setError(problem);
       return;
     }
     setError(null);
+    setDescUploading(true);
 
     // Через шлюз (/api/creator/image): путь строит сервер, он же
     // проверяет права, вес и первые байты уже загруженного объекта.
     try {
-      const url = await uploadImage(file, "product", setDescChecked);
+      const url = await uploadImage(file, "product");
       editor.chain().focus().setImage({ src: url }).run();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't upload the image.");
+    } finally {
+      setDescUploading(false);
     }
+  }
+
+  function insertDescriptionImage(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void addDescriptionImage(file);
   }
 
   async function pickMapFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
+
+    // Недельный лимит файла — ДО загрузки (04.12, владелец: сохранение
+    // десять секунд гнало файл через сканер, чтобы потом отказать по
+    // лимиту, который был известен заранее). Сервер проверяет то же
+    // самое ещё раз — для запроса мимо формы.
+    const approved = product.state === "live" || product.state === "hidden";
+    const until = approved ? mediaChangeBlockedUntil(product.mediaChangedAt, new Date()) : null;
+    if (until) {
+      setError(
+        `The map file of a live map can be replaced once a week. Next file change from ${until.toLocaleString("en-GB", {
+          day: "numeric",
+          month: "long",
+          hour: "2-digit",
+          minute: "2-digit",
+        })} (your time). Text, price and images you can change now.`
+      );
+      return;
+    }
     const problem = await checkMapFile(file);
     if (problem) {
       setError(problem);
@@ -343,8 +373,9 @@ export function EditMapForm({
           <span>
             This map is live. Title, text and price update right away, but
             <strong> a new map file or new images </strong> (in the gallery or the
-            description) take it off the marketplace until it&apos;s reviewed
-            again. That works once a week.
+            description) take it off the marketplace until we review them by
+            hand. The file can be replaced once a week, images up to 5 times
+            an hour.
           </span>
         </p>
       )}
@@ -419,7 +450,13 @@ export function EditMapForm({
               content={product.description}
               onReady={setEditor}
               onPickImage={() => descImageInput.current?.click()}
+              onImageFile={(file) => void addDescriptionImage(file)}
             />
+            <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {descUploading
+                ? "Uploading the image…"
+                : "Paste or drop an image right into the text. Drag its corners to resize."}
+            </p>
             <input
               ref={descImageInput}
               type="file"
@@ -427,11 +464,6 @@ export function EditMapForm({
               onChange={insertDescriptionImage}
               className="hidden"
             />
-            {descChecked && (
-              <div className="mt-2">
-                <VirusCheckedNote>Image checked for viruses</VirusCheckedNote>
-              </div>
-            )}
           </div>
 
           <div>
@@ -481,12 +513,15 @@ export function EditMapForm({
         </p>
       )}
 
-      <div className="flex gap-3">
+      {/* Своя ширина у кнопок, справа (04.12, владелец: растянутые на
+          всю форму они выглядели чужими). На телефоне — во всю ширину
+          друг под другом, главная сверху. */}
+      <div className="flex flex-col gap-3 sm:flex-row-reverse sm:justify-start">
         <Button
           type="submit"
           variant="primary"
           loading={pending} disabled={pending || (!changed && !isResubmit)}
-          className="flex-1"
+          className="w-full sm:w-56"
         >
           {pending
             ? mapFile || images.some((i) => i.kind === "new")
@@ -496,7 +531,7 @@ export function EditMapForm({
               ? "Resubmit for review"
               : "Save changes"}
         </Button>
-        <Button href={doneHref} variant="secondary" className="flex-1">
+        <Button href={doneHref} variant="secondary" className="w-full sm:w-40">
           Cancel
         </Button>
       </div>

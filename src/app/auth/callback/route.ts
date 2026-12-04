@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { safeNextPath } from "@/lib/site";
+import {
+  askDiscordMembership,
+  discordIdentityOf,
+  recordMembership,
+} from "@/lib/discord-access";
 
 // Куда ведёт ссылка из письма-подтверждения. Supabase, проверив email,
 // редиректит сюда с одноразовым `code` (PKCE-флоу). Наша задача —
@@ -22,9 +27,47 @@ export async function GET(request: Request) {
   // обязательна: до обработчика доходят по ссылке из письма, минуя форму.
   const next = safeNextPath(searchParams.get("next"));
 
+  // Возврат с привязки Discord или «Check again» в настройках (04.12).
+  // Метку ставит наша кнопка — она лишь говорит, куда вернуть и что
+  // показать; право ничем не даёт: участие проверяется ниже вопросом к
+  // самому Discord.
+  const viaDiscord = searchParams.get("via") === "discord";
+
+  if (viaDiscord && !code) {
+    // Отказ на стороне Discord или Supabase: человек нажал «Отмена»,
+    // или этот Discord уже привязан к другому аккаунту. Без кода нечего
+    // обменивать — возвращаем в настройки с причиной, а не на
+    // «ссылка устарела», которая к привязке отношения не имеет.
+    const description = (searchParams.get("error_description") ?? "").toLowerCase();
+    const reason = description.includes("already") ? "taken" : "cancelled";
+    return NextResponse.redirect(`${origin}/settings?discord=${reason}#discord`);
+  }
+
   if (code) {
     const supabase = await createSupabaseServer();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error && viaDiscord) {
+      // Ключ Discord приходит только здесь и живёт минуты: спрашиваем
+      // сразу, записываем ответ и больше его не храним.
+      //
+      // ⚠️ Пишем участие только за тот Discord, что привязан к ЭТОМУ
+      // аккаунту: ответ Discord сверяем с его личностью.
+      const token = data.session?.provider_token;
+      const linked = discordIdentityOf(data.user?.identities);
+      let status = "check_failed";
+      if (token && linked) {
+        const answer = await askDiscordMembership(token);
+        if (answer && answer.discordId === linked.discordId) {
+          try {
+            await recordMembership(answer.discordId, answer.inGuild, "oauth");
+            status = answer.inGuild ? "ok" : "not_member";
+          } catch (err) {
+            console.error("[auth/callback] участие в Discord не записано:", err instanceof Error ? err.message : err);
+          }
+        }
+      }
+      return NextResponse.redirect(`${origin}/settings?discord=${status}#discord`);
+    }
     if (!error) {
       // Вошедшего через Google надо спросить, как его звать: Google ника
       // не даёт, и до этого момента человек носит имя, придуманное базой

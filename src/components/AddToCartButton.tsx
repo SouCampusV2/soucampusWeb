@@ -240,6 +240,12 @@ export function AddToCartButton({
       //
       // 409 — сервер отказался продавать уже купленную или собственную
       // карту и назвал причину в message (аудит 2026-11, S-05).
+      // 403 — бесплатная карта без привязанного Discord (04.12). Ведём
+      // туда, где это чинится: настройки называют, чего не хватает.
+      if (response.status === 403) {
+        window.location.assign("/settings?discord=required#discord");
+        return;
+      }
       if (response.status === 429 || response.status === 409) {
         const { message } = await readApiError(response);
         setBuying(false);

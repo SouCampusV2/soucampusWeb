@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Unbounded } from "next/font/google";
 import { Button, INLINE_LINK, TERTIARY_UNDERLINE } from "@/components/Button";
 import Image from "next/image";
-import { DiscordLogo } from "@phosphor-icons/react/dist/ssr";
+import { DiscordLogo, Gift } from "@phosphor-icons/react/dist/ssr";
 import { ArrowCircle } from "@/components/ArrowCircle";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { BuildEstimator } from "@/components/BuildEstimator";
@@ -58,11 +58,13 @@ export default function ContactPage() {
             <h1
               className={`${displayFont.className} text-4xl leading-tight tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl lg:text-6xl`}
             >
-              Contact me.{" "}
+              {/* Ровно три строки на любой ширине (04.12, владелец): каждая
+                  строка — свой блок, переносы больше не зависят от экрана. */}
+              <span className="block">Contact me.</span>
               {/* zinc-600, не 500: на синем свечении 500 читался бледно (17.11). */}
-              <span className="text-zinc-600 dark:text-zinc-300">
-                I&apos;m here, always on{" "}
-                <span className="text-blue-500">Discord</span>
+              <span className="block text-zinc-600 dark:text-zinc-300">I&apos;m here, always</span>
+              <span className="block text-zinc-600 dark:text-zinc-300">
+                on <span className="text-blue-500">Discord</span>
               </span>
             </h1>
             <p className="mt-6 max-w-md text-zinc-700 dark:text-zinc-300">
@@ -84,6 +86,14 @@ export default function ContactPage() {
                     16.11): кнопка и так ведёт наружу, логотип говорит куда. */}
                 <DiscordLogo size={24} weight="fill" aria-hidden="true" />
               </Button>
+              {/* Зачем ещё заходить (04.12, владелец): бесплатные карты —
+                  только участникам сервера (discord-access.ts). Иконка
+                  справа от текста — правило 24.11. */}
+              {/* Тихая подсказка, не второй призыв (04.12, владелец). */}
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                Members unlock our free builds
+                <Gift size={14} aria-hidden />
+              </p>
             </div>
           </div>
 

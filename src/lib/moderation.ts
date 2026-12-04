@@ -244,6 +244,12 @@ export type EditableProduct = {
   reactionOptionId: string | null;
   /** Страница на BuiltByBit (20261124120000). */
   buyUrl: string | null;
+  /**
+   * Когда одобренную карту последний раз отправили в очередь новым
+   * файлом (20261203120000). По ней форма заранее знает, открыт ли
+   * недельный лимит файла, и не гонит файл через сканер ради отказа.
+   */
+  mediaChangedAt: string | null;
 };
 
 export async function getOwnProduct(
@@ -254,7 +260,7 @@ export async function getOwnProduct(
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id, slug, title, summary, description, image_url, price_cents, category, state, rejection_reason, rejection_flags, file_path, product_images(url, position), mc_versions, map_type, map_types, game_modes, themes, map_size, file_formats, reaction_option_id, buy_url"
+      "id, slug, title, summary, description, image_url, price_cents, category, state, rejection_reason, rejection_flags, file_path, product_images(url, position), mc_versions, map_type, map_types, game_modes, themes, map_size, file_formats, reaction_option_id, buy_url, media_changed_at"
     )
     .eq("creator_id", userId)
     .eq("slug", slug)
@@ -289,6 +295,7 @@ export async function getOwnProduct(
     file_formats: string[] | null;
     reaction_option_id: string | null;
     buy_url?: string | null;
+    media_changed_at?: string | null;
   };
 
   // Обложка первой, остальные по position — та же сборка галереи, что в
@@ -327,5 +334,6 @@ export async function getOwnProduct(
     reactionOptionId: row.reaction_option_id ?? null,
     buyUrl: row.buy_url ?? null,
     filePath: row.file_path,
+    mediaChangedAt: row.media_changed_at ?? null,
   };
 }

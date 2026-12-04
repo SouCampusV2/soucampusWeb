@@ -11,6 +11,7 @@ import {
   recordDownload,
   type DownloadGrant,
 } from "@/lib/downloads";
+import { canGetFreeMaps, getDiscordAccess } from "@/lib/discord-access";
 
 // ============================================================
 // Скачивание купленной карты (2026-09-26).
@@ -93,6 +94,21 @@ export async function GET(request: Request) {
   }
 
   if (!grant) return notFound();
+
+  // Бесплатная карта — только с привязанным Discord и участием на сервере
+  // (04.12, решение владельца: для всех одинаково, и для получивших
+  // раньше). Замок здесь, а не в кнопке: ссылку на скачивание легко
+  // открыть мимо любой страницы. Чего не хватает, объясняет /settings.
+  if (grant.paidCents === 0) {
+    try {
+      if (!canGetFreeMaps(await getDiscordAccess(actor))) {
+        return NextResponse.redirect(new URL("/settings?discord=required#discord", url), 303);
+      }
+    } catch (err) {
+      console.error("[download] проверка Discord упала:", err instanceof Error ? err.message : err);
+      return new NextResponse("Something went wrong. Try again in a moment.", { status: 500 });
+    }
+  }
 
   const limited = await enforceRateLimit("download", actor);
   if (limited) return limited;

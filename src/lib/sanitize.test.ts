@@ -191,3 +191,17 @@ describe("descriptionImageSources — разбор как у браузера", 
     expect(descriptionImageSources("<p>text</p>")).toEqual([]);
   });
 });
+
+describe("sanitizeDescription — размер картинки (04.12)", () => {
+  it("оставляет ширину-число, которую автор вытянул в редакторе", () => {
+    expect(clean(`<img src="${OWN_IMAGE}" width="320" height="180">`)).toBe(
+      `<img src="${OWN_IMAGE}" width="320" />`
+    );
+  });
+
+  it("снимает ширину, если это не число", () => {
+    expect(clean(`<img src="${OWN_IMAGE}" width="100%;background:url(x)">`)).toBe(
+      `<img src="${OWN_IMAGE}" />`
+    );
+  });
+});
