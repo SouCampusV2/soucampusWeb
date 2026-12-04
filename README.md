@@ -42,8 +42,9 @@ Everything built from here is built so that switch can be flipped.
 **Planned, not wired up yet:**
 
 - 🟢 ~~Rate limits on our own API routes~~ — done 2026-08-23; what remains of login and email hardening lives in the Supabase dashboard, not in code
-- 🟡 Two-factor auth (TOTP) on the owner account — written 2026-11-12 (`/admin/security`: enroll an authenticator app, then `/admin` and its API ask for a code), waiting to be switched on in production; backup codes still to do — being locked out of your own admin is the failure mode to design for first
-- 🟡 Malware scanning for uploaded files — the scanner is written (`soucampus-scanner`, a separate Java service with ClamAV, see `docs/SCANNER.md`) but not yet running on its server. Until it is, the site unpacks every map archive itself, re-encodes images and keeps unchecked uploads in a closed bucket, and every outside map waits for a human approve
+- 🟢 Two-factor auth (TOTP) on the owner account — in production since 2026-11-24 (`/admin/security`: enroll an authenticator app, then `/admin` and its API ask for a code); backup codes still to do
+- 🟢 Malware scanning for uploaded files — `soucampus-scanner` (a separate Java service with ClamAV, see `docs/SCANNER.md`) runs on its own server since 2026-11-24; the site also unpacks every map archive itself, re-encodes images and keeps unchecked uploads in a closed bucket, and every outside map waits for a human approve
+- 🟡 Free maps for Discord members only — since 2026-12-04 a free map is claimed and downloaded only by an account with a connected Discord that is on the studio's server (Settings → Discord; the site asks Discord once with the person's own key, the bot token never reaches the web host). Still to come from the bot: noticing who leaves the server, and the Verified role
 - 🔴 Upload quotas and subscriptions
 - 🟡 A full content admin — the owner-facing screens exist (`/admin` overview with a sales chart, top maps and the storefront funnel, the moderation queue, the whole catalog, comments, creator applications, announcements), and since 2026-10-25 the portfolio too (`/admin/portfolio` — add, edit and delete works, photos go to their own bucket); reviews and stats are still edited through the Supabase Table Editor on purpose
 - 🔴 Docker, once there's an actual reason for it

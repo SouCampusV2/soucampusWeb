@@ -639,6 +639,7 @@ Supabase один раз. На товаре этого не сделали, и �
 | тронуть загрузку карты | `UploadMapForm.tsx`, `EditMapForm.tsx`, `GalleryPicker.tsx`, `src/lib/upload-limits.ts`, `/api/creator/upload` (файл), `/api/creator/map` (строка и галерея), `/api/creator/image` (картинки, аватар), `/api/creator/product` (скрыть/удалить) |
 | тронуть деньги | `/api/checkout`, `/api/stripe/webhook`, `src/lib/stripe.ts`, `src/lib/orders.ts`, `src/lib/legal.ts` (текст отказа, продавец), `WaiverCheckbox.tsx` |
 | тронуть скачивание | `/api/download`, `src/lib/downloads.ts` (держать в согласии с `getPurchasesForUser`), `/admin/downloads` |
+| правило «бесплатное — только с Discord» | `src/lib/discord-access.ts` (единственное место правила), замки в `/api/checkout` и `/api/download` (по `order_items.price_cents = 0`), проверка участия — `/auth/callback?via=discord`, блок — `DiscordConnect.tsx` в `/settings`; таблица `discord_members` пишется только служебным ключом |
 | тронуть комментарии, оценки, реакции | `/api/comments`, `/api/feedback`, лимиты — `src/lib/rate-limit.ts` (не триггеры: под служебным ключом они молчат) |
 | тронуть заголовки безопасности / CSP | `next.config.ts` → `headers()` |
 | тронуть HTML от пользователя | `src/lib/sanitize.ts` — единственный белый список |
