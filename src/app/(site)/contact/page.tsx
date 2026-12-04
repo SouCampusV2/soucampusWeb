@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Unbounded } from "next/font/google";
 import { Button, INLINE_LINK, TERTIARY_UNDERLINE } from "@/components/Button";
 import Image from "next/image";
-import { DiscordLogo } from "@phosphor-icons/react/dist/ssr";
+import { DiscordLogo, Gift } from "@phosphor-icons/react/dist/ssr";
 import { ArrowCircle } from "@/components/ArrowCircle";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { BuildEstimator } from "@/components/BuildEstimator";
@@ -84,6 +84,13 @@ export default function ContactPage() {
                     16.11): кнопка и так ведёт наружу, логотип говорит куда. */}
                 <DiscordLogo size={24} weight="fill" aria-hidden="true" />
               </Button>
+              {/* Зачем ещё заходить (04.12, владелец): бесплатные карты —
+                  только участникам сервера (discord-access.ts). Иконка
+                  справа от текста — правило 24.11. */}
+              <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                Members unlock our free builds
+                <Gift size={16} weight="fill" aria-hidden className="text-blue-500" />
+              </p>
             </div>
           </div>
 
