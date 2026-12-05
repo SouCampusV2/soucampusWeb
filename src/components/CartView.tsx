@@ -16,6 +16,7 @@ import {
 } from "@phosphor-icons/react";
 import { useCart, type CartItem } from "@/lib/cart-context";
 import { useIsAvailable } from "@/components/CartAvailability";
+import { FreeMapsDiscordNote } from "@/components/FreeMapsDiscordNote";
 import { useUser } from "@/lib/useUser";
 import {
   Button,
@@ -98,6 +99,10 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
   const [waiver, setWaiver] = useState(false);
   const [waiverMissing, setWaiverMissing] = useState(false);
   const needsWaiver = Boolean(user) && totalCents > 0;
+  // Есть ли бесплатная карта: её не выдадут и не дадут скачать без
+  // Discord — и в смешанной корзине тоже (замок на скачивании смотрит на
+  // цену позиции, а не всего заказа).
+  const hasFree = available.some((i) => i.priceCents === 0);
 
   function remove(item: CartItem) {
     removeItem(item.slug);
@@ -550,6 +555,8 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
                   </Link>
                   .
                 </p>
+
+                {hasFree && <FreeMapsDiscordNote className="mt-3 text-center" />}
 
                 {state === "error" && (
                   <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
