@@ -47,7 +47,7 @@ const CONTROLLER = {
   detail: "an individual based in Estonia",
 };
 
-const LAST_UPDATED = "17 November 2026";
+const LAST_UPDATED = "6 December 2026";
 
 
 export const metadata: Metadata = {
@@ -177,7 +177,7 @@ const SECTIONS: Section[] = [
     title: "Connecting your Discord account",
     paragraphs: [
       "Free maps are for members of our Discord server, so to get them you connect your Discord account in Settings. Paid maps don't need it.",
-      "When you connect, Discord tells us your Discord user ID, name, avatar and email address, and whether you are a member of our server. We don't see your other servers, your messages or your friends. We ask Discord about membership at the moment you connect or press Check again, store the answer (yes or no, and when we asked) next to your Discord ID, and don't keep the key Discord gives us for that question.",
+      "When you connect, Discord tells us your Discord user ID, name, avatar and email address, and whether you are a member of our server. We don't see your other servers, your messages or your friends. We ask Discord about membership at the moment you connect or press Check again, store the answer (yes or no, and when we asked) next to your Discord ID, and don't keep the key Discord gives us for that question. After that, our Discord bot keeps the answer up to date when you join or leave the server.",
       "You can disconnect Discord in Settings at any time. Free maps are then locked again until you reconnect; maps you paid for are not affected.",
     ],
   },
@@ -219,6 +219,12 @@ const SECTIONS: Section[] = [
       {
         term: "On our website",
         text: "Your build and review appear only if you said yes in your ticket, and builds are shown without your name. Reviews are signed with your Discord display name.",
+      },
+      // /api/discord/members (06.12): бот шлёт ID всех участников, сайт
+      // хранит их в discord_members (ID, на сервере ли, когда проверено).
+      {
+        term: "Server membership",
+        text: "The bot tells our website the Discord user IDs of the members of our server, and when someone joins or leaves. The website keeps only the ID, whether that person is on the server, and when this was last checked. We use it to open free maps to members who connected Discord on the website, and to give them the Verified role on the server.",
       },
       {
         term: "Your rights",

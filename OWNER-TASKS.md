@@ -120,6 +120,27 @@ ssh -i ~/.ssh/bocampus_vps deploy@76.13.156.182 'git -C bocampus branch --show-c
 - [ ] Тот же Discord на втором аккаунте → «already connected to another
       account».
 
+### 13. Бот сообщает сайту, кто на сервере — включить (06.12)
+
+Код входа `POST /api/discord/members` в `dev`. Порядок важен: сначала
+миграция, потом код (`RULES.md` → «Миграции»).
+- [ ] Миграция `20261206120000_discord_members_sync.sql` на **preview**
+      (SQL-редактор), проверить: `select version from ops.applied_migrations
+      where version like '20261206%';`
+- [ ] Vercel → Settings → Environment Variables → `DISCORD_BRIDGE_SECRET`,
+      Production **и** Preview — то же значение, что `SITE_BRIDGE_SECRET` на
+      VPS бота (06.12 сгенерировала сессия бота). В чат и git не писать.
+      Затем Redeploy (переменная попадает только в новый деплой).
+- [ ] Проверка на preview (секрет — переменной только на время команды):
+      в PowerShell `$env:DISCORD_BRIDGE_SECRET="…"; npm run check:discord-members -- https://soucampus-builds-git-dev-sou-campus.vercel.app; Remove-Item Env:DISCORD_BRIDGE_SECRET`
+      → две галочки. Твой Discord ID последним аргументом — он будет в
+      `linked`. `--full` не обязателен: на preview он снимет и твою плашку
+      (вернёт «Check again»).
+- [ ] Та же миграция на **проде**, потом мёрж в `master`.
+- [ ] Сказать сессии бота: адрес готов на проде — бот включает
+      синхронизацию. Вектор подписи для его теста — в
+      `src/lib/discord-members.test.ts`.
+
 ## 🟢 Закрытые
 
 Подробности до 28.11 — в архивном снимке.
