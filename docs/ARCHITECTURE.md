@@ -480,6 +480,7 @@ HTTP, пулинг, генерацию CRUD — их не пишет никто,
 | | Путь | Кто пишет | Чем доказано, что пишет только он |
 |---|---|---|---|
 | А | бот → `POST /api/discord/bridge` → `discord_inbox` | наш обработчик служебным ключом | подпись HMAC-SHA256 общим секретом `DISCORD_BRIDGE_SECRET` + RLS без политик на таблице |
+| А2 | бот → `POST /api/discord/members` → `discord_members` (06.12) | наш обработчик служебным ключом через две SQL-функции | та же подпись, свой лимит `discord-members`, `guildId` сверяется, пустой полный список — 400 |
 | Б | админка → `/api/admin/discord/showcase` → вебхук канала | наш обработчик, `getAdminUser` | вебхук умеет писать/править/удалять **свои** сообщения в **одном** канале — токен бота на Vercel не лежит |
 
 Решения по очереди (Inbox) — `/api/admin/discord`; работа из черновика
@@ -639,6 +640,7 @@ Supabase один раз. На товаре этого не сделали, и �
 | тронуть загрузку карты | `UploadMapForm.tsx`, `EditMapForm.tsx`, `GalleryPicker.tsx`, `src/lib/upload-limits.ts`, `/api/creator/upload` (файл), `/api/creator/map` (строка и галерея), `/api/creator/image` (картинки, аватар), `/api/creator/product` (скрыть/удалить) |
 | тронуть деньги | `/api/checkout`, `/api/stripe/webhook`, `src/lib/stripe.ts`, `src/lib/orders.ts`, `src/lib/legal.ts` (текст отказа, продавец), `WaiverCheckbox.tsx` |
 | тронуть скачивание | `/api/download`, `src/lib/downloads.ts` (держать в согласии с `getPurchasesForUser`), `/admin/downloads` |
+| правило «бесплатное — только с Discord» | `src/lib/discord-access.ts` (единственное место правила), замки в `/api/checkout` и `/api/download` (по `order_items.price_cents = 0`), проверка участия — `/auth/callback?via=discord`, блок — `DiscordConnect.tsx` в `/settings`; таблица `discord_members` пишется только служебным ключом |
 | тронуть комментарии, оценки, реакции | `/api/comments`, `/api/feedback`, лимиты — `src/lib/rate-limit.ts` (не триггеры: под служебным ключом они молчат) |
 | тронуть заголовки безопасности / CSP | `next.config.ts` → `headers()` |
 | тронуть HTML от пользователя | `src/lib/sanitize.ts` — единственный белый список |

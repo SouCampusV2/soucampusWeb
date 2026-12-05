@@ -13,6 +13,7 @@
     "check:guards": "node scripts/check-guards.mjs",
     "check:uploads": "node scripts/check-uploads.mjs",
     "check:responsive": "node scripts/check-responsive.mjs",
+    "check:discord-members": "node scripts/check-discord-members.mjs",
     "clear:storage": "node scripts/clear-product-storage.mjs"
   },
   "dependencies": {

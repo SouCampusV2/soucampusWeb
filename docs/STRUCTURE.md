@@ -356,8 +356,14 @@ authenticated`: пишет `/api/download`, читает `/admin/downloads`, о�
 ### `discord_members` — кто из привязавших Discord на сервере (2026-12-04)
 
 Миграция `20261204120000`. `discord_id` (PK, цифры), `in_guild`, `source`
-(`oauth` — спросили Discord при привязке или «Check again»; `bot` — событие
-бота, следующим шагом), `checked_at`. RLS без политик и `revoke` у всех
+(`oauth` — спросили Discord при привязке или «Check again»; `bot` — бот
+через `POST /api/discord/members`, с 06.12), `checked_at`. С полной сверкой
+бота здесь строки **всех** участников сервера, не только привязавших.
+Запись от бота — функции миграции `20261206120000` (только `service_role`):
+`discord_members_sync_full(ids)` — одной транзакцией «из списка — true,
+прочие — false», и `discord_linked_ids(ids)` — пересечение с
+`auth.identities` (provider `discord`). Обе возвращают `text[]`, а не
+набор строк: набор PostgREST режет по max-rows. RLS без политик и `revoke` у всех
 ролей: читает и пишет только сервер служебным ключом. Связка «аккаунт ↔
 Discord» — не здесь, а в `auth.identities` (Supabase `linkIdentity`, один
 Discord — один аккаунт). Правило «бесплатное — только привязанным и на

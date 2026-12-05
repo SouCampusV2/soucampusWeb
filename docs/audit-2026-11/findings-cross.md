@@ -128,4 +128,6 @@
 - **`.env.example` сайта отстал:** нет `DISCORD_BRIDGE_SECRET`, четырёх
   `DISCORD_*_WEBHOOK_URL`, `SCANNER_URL`, `SCANNER_SECRET`. Кто разворачивает
   проект по примеру, получит сайт, где эти части молча выключены.
+  06.12: `DISCORD_BRIDGE_SECRET` и `DISCORD_GUILD_ID` дописаны; вебхуки и
+  сканер — ещё нет.
 - **Блок J (Axiom-мод) не пройден** — см. `findings-axiom.md`.

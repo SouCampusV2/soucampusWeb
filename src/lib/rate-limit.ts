@@ -236,6 +236,15 @@ export const RATE_LIMITS = {
    * счёта не доходит.
    */
   "discord-bridge": { limit: 60, windowSeconds: HOUR },
+
+  /**
+   * Участие в сервере от бота (/api/discord/members, 06.12). Свой ключ, не
+   * discord-bridge: полная сверка идёт 4 раза в час, плюс событие на
+   * каждый вход/выход — волна новичков не должна съесть мосту счёт.
+   * 600 в час — с запасом на набег; упёрся — бот повторит из очереди, а
+   * полная сверка всё равно выровняет таблицу. После подписи.
+   */
+  "discord-members": { limit: 600, windowSeconds: HOUR },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
