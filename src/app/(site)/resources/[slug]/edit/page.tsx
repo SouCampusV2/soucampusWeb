@@ -52,7 +52,7 @@ export default async function EditOwnMapPage({
   return (
     <main className="relative w-full overflow-x-clip px-6">
       <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-20">
+      <section className="relative pb-28 pt-10 sm:pt-20">
         {/* 6xl, а не 3xl: форма с 24.11 в две колонки (картинки справа). */}
         <div className="mx-auto max-w-6xl">
           {/* Кружок слева от заголовка, в одном ряду, без подписи — как на

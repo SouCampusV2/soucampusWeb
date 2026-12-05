@@ -176,7 +176,7 @@ export default function DiscordTermsPage() {
     // Та же ширина max-w-6xl, что у /terms и /privacy (с 17.11; до — 3xl): три
     // юридические страницы выглядят одной семьёй.
     <main className="relative w-full overflow-x-clip px-6">
-      <section className="relative mx-auto max-w-6xl pb-8 pt-20 sm:pb-16">
+      <section className="relative mx-auto max-w-6xl pb-8 pt-10 sm:pt-20 sm:pb-16">
         <PageGlow color="rgba(251,146,60,0.35)" />
         <span className="text-sm font-semibold text-orange-500">Legal</span>
         <h1

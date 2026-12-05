@@ -106,7 +106,7 @@ export function HelpPageHeader({
   children: React.ReactNode;
 }) {
   return (
-    <section className="relative mx-auto max-w-6xl px-6 pb-10 pt-20 sm:pb-14">
+    <section className="relative mx-auto max-w-6xl px-6 pb-10 pt-10 sm:pt-20 sm:pb-14">
       <PageGlow color="rgba(59,130,246,0.35)" />
       <HelpTabs active={active} />
       <h1 className="sr-only">{title}</h1>

@@ -51,7 +51,7 @@ export default async function MarketplacePage() {
 
       <div className="mx-auto max-w-[120rem] px-6 pb-16 sm:px-10 sm:pb-28 lg:px-16 xl:px-24 2xl:px-[120px]">
       {/* Hero по общему паттерну: pt-20 от навбара, Unbounded. */}
-      <section className="relative pt-20">
+      <section className="relative pt-10 sm:pt-20">
         <h1
           className={`${displayFont.className} text-4xl tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl`}
         >

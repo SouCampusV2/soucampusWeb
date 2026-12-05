@@ -55,7 +55,7 @@ export default async function PurchasesPage() {
   return (
     <main className="relative w-full overflow-x-clip px-6">
       <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-20">
+      <section className="relative pb-28 pt-10 sm:pt-20">
         {/* max-w-3xl — одна колонка с /resources (17.11, владелец: «как
             Your resources»); до этого 2xl. */}
         <div className="mx-auto max-w-3xl">

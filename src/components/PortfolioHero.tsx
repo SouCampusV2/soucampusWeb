@@ -103,7 +103,7 @@ export function PortfolioHero({ projects: allProjects }: Props) {
   };
 
   return (
-    <section className="relative overflow-x-clip pt-20">
+    <section className="relative overflow-x-clip pt-10 sm:pt-20">
       <PageGlow color="rgba(163,230,53,0.35)" />
 
       {/* ⚠️ min-w-0 на текстовом блоке — не украшение. Без него flex-элемент

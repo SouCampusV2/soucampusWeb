@@ -537,7 +537,7 @@ const MENU_ITEM =
 // Пункт мобильной выпадашки: без hover (на тач-экране его нет) и с
 // паддингом самой выпадашки.
 const MOBILE_ITEM =
-  "block px-6 py-3 text-sm font-medium text-zinc-700 dark:text-zinc-300";
+  "flex items-center justify-between gap-6 px-6 py-3 text-sm font-medium text-zinc-700 dark:text-zinc-300";
 
 // Десктоп: аватар (в магазине — с ником) + меню под ним.
 //
@@ -716,16 +716,21 @@ function AccountLinks({
               {displayName}
             </span>
           </Link>
+          {/* Иконки — те же, что в десктопном меню, и тоже справа от текста
+              (06.12, владелец: на телефоне их не было вовсе). */}
           <Link href="/settings" onClick={onNavigate} className={MOBILE_ITEM}>
             Settings
+            <GearSix size={18} aria-hidden className={MENU_ICON} />
           </Link>
           {CREATOR_SIGNUPS_OPEN && (
             <Link href="/resources" onClick={onNavigate} className={MOBILE_ITEM}>
               Your resources
+              <Package size={18} aria-hidden className={MENU_ICON} />
             </Link>
           )}
           <Link href="/purchases" onClick={onNavigate} className={MOBILE_ITEM}>
             My purchases
+            <ShoppingBag size={18} aria-hidden className={MENU_ICON} />
           </Link>
           {/* handleLogout сам закрывает меню — своего onNavigate здесь не
               нужно. */}
@@ -735,6 +740,7 @@ function AccountLinks({
             className={`${MOBILE_ITEM} w-full cursor-pointer text-left !text-red-600 dark:!text-red-400`}
           >
             Log out
+            <SignOut size={18} weight="bold" aria-hidden className="shrink-0" />
           </button>
         </>
       ) : (

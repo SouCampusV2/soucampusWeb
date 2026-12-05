@@ -29,7 +29,7 @@ export default async function LoginPage({
           ловит её в браузере и уводит на /link-expired. */}
       <AuthErrorRedirect />
       <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-20">
+      <section className="relative pb-28 pt-10 sm:pt-20">
         {/* Радиальная подсветка позади навбара — общий приём hero-секций,
             цвет primary-акцента (orange). См. DESIGN.md → Hero-секции. */}
 

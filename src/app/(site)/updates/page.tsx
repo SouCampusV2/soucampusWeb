@@ -28,7 +28,7 @@ export default function UpdatesPage() {
     // Клип на полноширинном <main>, ограничение ширины — на секциях
     // внутри: требование PageGlow.
     <main className="relative w-full overflow-x-clip">
-      <section className="relative mx-auto max-w-6xl px-6 pb-8 pt-20 sm:pb-12">
+      <section className="relative mx-auto max-w-6xl px-6 pb-8 pt-10 sm:pt-20 sm:pb-12">
         <PageGlow color="rgba(251,146,60,0.35)" />
         {/* Заголовок — имя страницы, как в навбаре и на /portfolio; без
             плашки над ним (решение владельца 16.11 — одна схема на весь сайт). */}

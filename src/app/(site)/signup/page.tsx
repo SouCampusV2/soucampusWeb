@@ -21,7 +21,7 @@ export default async function SignupPage({
   return (
     <main className="relative w-full overflow-x-clip px-6">
       <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-20">
+      <section className="relative pb-28 pt-10 sm:pt-20">
 
         <div className="mx-auto max-w-md text-center">
           <h1

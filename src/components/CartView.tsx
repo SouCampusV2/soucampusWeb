@@ -203,7 +203,7 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
       <PageGlow color="rgba(249,115,22,0.28)" />
 
       <div
-        className={`mx-auto max-w-5xl px-6 pt-20 ${
+        className={`mx-auto max-w-5xl px-6 pt-10 sm:pt-20 ${
           // У пустой корзины снизу идут рекомендации со своим отступом —
           // здесь достаточно зазора, иначе между блоками провал в 200px.
           items.length === 0 ? "pb-10" : "pb-28"
