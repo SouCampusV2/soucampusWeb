@@ -29,6 +29,7 @@ import { PAGE_TOP } from "@/components/page-spacing";
 import { INLINE_LINK } from "@/components/Button";
 import { StarRating } from "@/components/StarRating";
 import { ProductSpecs } from "@/components/ProductSpecs";
+import { MapPrice } from "@/components/MapPrice";
 import { CreatorCard } from "@/components/CreatorCard";
 import { SimilarMaps } from "@/components/SimilarMaps";
 import { FreeMapReview } from "@/components/RatingStars";
@@ -250,9 +251,12 @@ export default async function ProductPage({
               кнопка спрятаны, чтобы не было двух. На lg и шире всё как
               было — липкая карточка справа. */}
           <div className="mt-6 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800 lg:hidden">
-            <p className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
-              {product.price}
-            </p>
+            <MapPrice
+              priceCents={product.priceCents}
+              price={product.price}
+              buyUrl={product.buyUrl}
+              className="text-2xl"
+            />
             <div className="mt-3">
               {product.buyUrl ? (
                 <BuyOnBuiltByBit href={product.buyUrl} />
@@ -337,18 +341,12 @@ export default async function ProductPage({
               и кнопки с lg: на телефоне они стоят под фото. */}
           <div className="rounded-3xl border border-orange-200/70 bg-gradient-to-b from-orange-50 to-[#fbfbff] p-6 dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950">
             <div className="hidden lg:block">
-              <span
-                className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                  product.priceCents === 0
-                    ? "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-300"
-                    : "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300"
-                }`}
-              >
-                {product.buyUrl ? "Sold on BuiltByBit" : product.priceCents === 0 ? "Free map" : "One-time purchase"}
-              </span>
-              <p className="mt-3 text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
-                {product.price}
-              </p>
+              <MapPrice
+                priceCents={product.priceCents}
+                price={product.price}
+                buyUrl={product.buyUrl}
+                className="text-4xl"
+              />
             </div>
 
             <div className="mt-6 hidden lg:block">
