@@ -91,6 +91,113 @@ export type UpdatePost = {
 // getAllUpdates() по дате. Пишем новые сверху — так удобнее читать файл.
 export const UPDATES: UpdatePost[] = [
   {
+    slug: "free-maps-are-easier-to-spot",
+    date: "2026-12-07",
+    area: "marketplace",
+    title: "Free maps are easier to spot, and map pages easier to write",
+    summary:
+      "Free maps now say Free in green and count downloads, My purchases tells you when a free map needs Discord, and creators can start a new map from an old description.",
+    cover: {
+      src: "/updates/free-maps-and-easier-map-pages.webp",
+      alt: "A builder in an orange hoodie tying a lime-green tag onto a rolled-up map at a market stall full of maps and miniature islands",
+    },
+    body: [
+      {
+        heading: "Free looks free",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "A free map says Free on a green tag instead of €0.00, which read like a price.",
+              "Under a free map you see how many people downloaded it, not how many bought it.",
+              "On the map page the price itself carries the colour: green for free, orange for paid.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "Free maps and Discord, said up front",
+        blocks: [
+          {
+            kind: "text",
+            text: "Free maps are for members of our Discord server. You no longer find that out by pressing a button: the map page and the cart say it next to the button, with links to join the server and to Settings.",
+          },
+          {
+            kind: "text",
+            text: "If you took a free map and later left the server or disconnected Discord, My purchases now tells you why the download is closed and how to open it again. Maps you paid for are never affected.",
+          },
+        ],
+      },
+      {
+        heading: "For creators",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Start a new map from one of your own: its description comes in with all its pictures, so you don't upload them again. Title, price and file stay empty for the new map.",
+              "Pictures in a description can be links now. Click a picture, press Link, paste the address. Links lead to the same places as text links: this site, Discord, BuiltByBit and Planet Minecraft.",
+              "Before saving changes you see a short list of what changes, and whether the map goes back to review because of it.",
+            ],
+          },
+        ],
+      },
+    ],
+    link: { href: "/marketplace?category=free", label: "See the free maps" },
+  },
+  {
+    slug: "free-maps-for-discord-members",
+    date: "2026-12-04",
+    area: "marketplace",
+    title: "Free maps are now for our Discord members",
+    summary:
+      "Connect your Discord in Settings, join the server, and every free map on the marketplace is yours to download. Paid maps don't need it.",
+    cover: {
+      src: "/updates/free-maps-for-discord-members.webp",
+      alt: "A builder in an orange hoodie holding up a glowing blue-violet key card while rolled-up maps float out of an open treasure chest",
+    },
+    body: [
+      {
+        heading: "Why Discord",
+        blocks: [
+          {
+            kind: "text",
+            text: "Free maps are a thank-you to the people who hang out with us. The Discord server is where new maps show up first, where orders are talked through and where you can ask for help with a download. So free maps now go to its members.",
+          },
+        ],
+      },
+      {
+        heading: "How to get them",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Open Settings and press Connect Discord. Discord asks you to allow it and sends you back.",
+              "Join our server if you're not there yet. The button appears right after you connect.",
+              "Press Check again, and every free map unlocks. It can take up to 10 minutes to show up.",
+            ],
+          },
+          {
+            kind: "text",
+            text: "One Discord account works with one account on the site. Paid maps don't need Discord at all, and what we receive from Discord is written in the Privacy Policy.",
+          },
+        ],
+      },
+      {
+        heading: "Also new",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              "Your resources, the page where creators keep their maps, is sorted into groups: what needs your attention, what is in review, what is live and what is hidden. Sales moved to their own Analytics tab.",
+              "Pictures go into a map description with Ctrl+V or by dragging them in, and you resize them by their corners.",
+            ],
+          },
+        ],
+      },
+    ],
+    link: { href: "/settings#discord", label: "Connect Discord" },
+  },
+  {
     slug: "the-marketplace-is-open",
     date: "2026-11-24",
     area: "marketplace",
@@ -157,9 +264,8 @@ export const UPDATES: UpdatePost[] = [
     summary:
       "A logo, a new navbar, a fresh look on every page, help under one set of tabs and new scenes on the contact page.",
     cover: {
-      src: "/portfolio/dragon-shrine.png",
-      alt: "A blue and gold dragon coiled above a temple complex of red pagoda roofs in a misty jungle",
-      pictured: { name: "Dragon Shrine", slug: "dragon-shrine" },
+      src: "/updates/a-flower-of-its-own.webp",
+      alt: "A builder in an orange hoodie on a wooden scaffold painting a big pixel flower emblem, cream petals and a yellow centre on an orange square",
     },
     body: [
       {
@@ -228,9 +334,8 @@ export const UPDATES: UpdatePost[] = [
     summary:
       "The first maps built to be downloaded are in the works. They will start appearing on the storefront soon.",
     cover: {
-      src: "/portfolio/pirate-rpg.jpeg",
-      alt: "A massive pirate RPG map of dozens of detailed buildings",
-      pictured: { name: "Pirate RPG Map", slug: "pirate-rpg" },
+      src: "/updates/real-maps-are-coming.webp",
+      alt: "A builder in an orange hoodie packing tiny blocky islands and castles into straw-filled crates, a half-finished arena on the workbench",
     },
     body: [
       {
@@ -401,9 +506,8 @@ export const UPDATES: UpdatePost[] = [
     summary:
       "Client reviews now show who wrote them, and every portfolio page tells you what the build actually was.",
     cover: {
-      src: "/portfolio/hollowpeak-hold.png",
-      alt: "A fortified medieval stronghold carved into a snowy mountain",
-      pictured: { name: "Hollowpeak Hold", slug: "hollowpeak-hold" },
+      src: "/updates/reviews-with-faces.webp",
+      alt: "A builder in an orange hoodie pinning portrait cards with five gold stars onto a cork board, framed builds hanging beside it",
     },
     body: [
       {
@@ -448,9 +552,8 @@ export const UPDATES: UpdatePost[] = [
     summary:
       "The first screen is now a Minecraft-style world generated from a single number, a different one on every visit.",
     cover: {
-      src: "/portfolio/amberhive-hollow.png",
-      alt: "A fantasy garden sanctuary of giant flowers and winding paths",
-      pictured: { name: "Amberhive Hollow", slug: "amberhive-hollow" },
+      src: "/updates/a-world-on-the-home-page.webp",
+      alt: "A builder in an orange hoodie watching a tiny floating island grow on his table: trees, a river and a waterfall assembling from glowing cubes",
     },
     body: [
       {
@@ -683,9 +786,8 @@ export const UPDATES: UpdatePost[] = [
     summary:
       "Comments from owners, a reaction for everyone, a spec sheet, similar maps underneath, and a short address for your profile.",
     cover: {
-      src: "/portfolio/solace-spires.png",
-      alt: "Sleek white towers rising out of a misty palm jungle",
-      pictured: { name: "Solace Spires", slug: "solace-spires" },
+      src: "/updates/map-pages-say-more.webp",
+      alt: "A builder in an orange hoodie presenting a board with a picture of an island surrounded by info cards and colourful tags, a small castle model in front",
     },
     body: [
       {
@@ -896,9 +998,8 @@ export const UPDATES: UpdatePost[] = [
     summary:
       "Ready-made maps next to the commissions: screenshot galleries, ratings from owners, and a profile for whoever made each map.",
     cover: {
-      src: "/portfolio/skyhold-sanctuary.png",
-      alt: "Pine-covered floating islands joined by bridges, crowned with a stone-and-timber keep",
-      pictured: { name: "Skyhold Sanctuary", slug: "skyhold-sanctuary" },
+      src: "/updates/meet-the-marketplace.webp",
+      alt: "A builder in an orange hoodie flipping the sign at the door of a small shop full of miniature islands, castles and rolled-up maps",
     },
     body: [
       {
@@ -1004,9 +1105,8 @@ export const UPDATES: UpdatePost[] = [
     summary:
       "Sixteen builds, reviews from real clients, and a way to start a commission, the studio has a home of its own.",
     cover: {
-      src: "/portfolio/sky-cathedral.png",
-      alt: "A detailed church on floating islands surrounded by sakura trees",
-      pictured: { name: "Sky Cathedral", slug: "sky-cathedral" },
+      src: "/updates/soucampus-online-is-live.webp",
+      alt: "A builder in an orange hoodie cutting an orange ribbon in front of a glowing stone portal on a hilltop, with confetti and fireworks at dusk",
     },
     body: [
       {
