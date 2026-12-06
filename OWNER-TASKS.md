@@ -159,6 +159,8 @@ ssh -i ~/.ssh/bocampus_vps deploy@76.13.156.182 'git -C bocampus branch --show-c
         чужой сайт → Save отказывает.
   - [ ] Бесплатная карта: на витрине зелёный чип «Free» и «N downloads»,
         на странице плитка Downloads. Карта с BuiltByBit — как раньше.
+  - [ ] Взял бесплатную карту → Disconnect Discord в Settings → My purchases:
+        оранжевая плашка и «How to download» вместо Download.
 - [ ] Та же миграция на **проде**, потом мёрж в `master`.
 - [ ] На проде в редакторе: ссылка `https://discord.com/invite/EHudSpvEVV`
       на картинки «Want something custom?» и «Any problem?» в твоих двух
