@@ -567,6 +567,11 @@ type ProductRow = {
   buy_url?: string | null;
 };
 
+/** Карта бесплатная у НАС: цена ноль и не продаётся на BuiltByBit. */
+export function isFreeMap(priceCents: number, buyUrl: string | null): boolean {
+  return priceCents === 0 && !buyUrl;
+}
+
 export function rowToProduct(row: ProductRow): Product {
   // Порядок галереи задаём здесь, а не в запросе: сортировка вложенной
   // выборки в PostgREST многословна, а список из пары-тройки картинок
@@ -587,7 +592,10 @@ export function rowToProduct(row: ProductRow): Product {
     images: [row.image_url, ...extra],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    price: row.price_label,
+    // Бесплатная карта показывается словом «Free», а не «€0.00» (владелец
+    // 07.12: ноль с валютой читается как «карта платная»). Карта с
+    // BuiltByBit — исключение: у нас она за ноль, но продаётся там.
+    price: isFreeMap(Number(row.price_cents), row.buy_url ?? null) ? "Free" : row.price_label,
     priceCents: Number(row.price_cents),
     currency: row.price_currency,
     // Реальная колонка, если есть (новые строки её всегда заполняют);

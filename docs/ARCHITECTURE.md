@@ -637,7 +637,7 @@ Supabase один раз. На товаре этого не сделали, и �
 | продлить сессию, гейт по маршруту | `src/proxy.ts` |
 | изменить правила состояний карты | миграции `guard_product_state`, `guard_product_insert`, `guard_product_author_edit` — **в базе, не в коде** |
 | поменять, что видно на витрине | формула `state = 'live' and creator_active` — повторена в политике `public read live`, `catalog.ts`, сводке каталога; **менять во всех местах дословно** |
-| тронуть загрузку карты | `UploadMapForm.tsx`, `EditMapForm.tsx`, `GalleryPicker.tsx`, `src/lib/upload-limits.ts`, `/api/creator/upload` (файл), `/api/creator/map` (строка и галерея), `/api/creator/image` (картинки, аватар), `/api/creator/product` (скрыть/удалить) |
+| тронуть загрузку карты | `UploadMapForm.tsx`, `EditMapForm.tsx`, `GalleryPicker.tsx`, `src/lib/upload-limits.ts`, `/api/creator/upload` (файл), `/api/creator/map` (строка и галерея), `/api/creator/map/template` (описание своей карты для «Start from…»), `/api/creator/image` (картинки, аватар), `/api/creator/product` (скрыть/удалить) |
 | тронуть деньги | `/api/checkout`, `/api/stripe/webhook`, `src/lib/stripe.ts`, `src/lib/orders.ts`, `src/lib/legal.ts` (текст отказа, продавец), `WaiverCheckbox.tsx` |
 | тронуть скачивание | `/api/download`, `src/lib/downloads.ts` (держать в согласии с `getPurchasesForUser`), `/admin/downloads` |
 | правило «бесплатное — только с Discord» | `src/lib/discord-access.ts` (единственное место правила), замки в `/api/checkout` и `/api/download` (по `order_items.price_cents = 0`), проверка участия — `/auth/callback?via=discord`, блок — `DiscordConnect.tsx` в `/settings`; таблица `discord_members` пишется только служебным ключом |

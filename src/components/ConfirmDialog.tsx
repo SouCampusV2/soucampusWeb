@@ -37,6 +37,7 @@ export function ConfirmDialog({
   danger = false,
   pending = false,
   error,
+  children,
   onConfirm,
   onCancel,
 }: {
@@ -49,6 +50,8 @@ export function ConfirmDialog({
   danger?: boolean;
   pending?: boolean;
   error?: string | null;
+  /** Что-то под описанием — например, список изменений у «Save changes?» (07.12). */
+  children?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -91,6 +94,8 @@ export function ConfirmDialog({
             {description}
           </p>
         )}
+
+        {children}
 
         {error && (
           <p className="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">

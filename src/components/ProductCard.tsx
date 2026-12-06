@@ -2,7 +2,7 @@ import Link from "next/link";
 import { creatorHref } from "@/lib/creators";
 import { Unbounded } from "next/font/google";
 import { SealCheck } from "@phosphor-icons/react/dist/ssr";
-import type { Product } from "@/lib/products";
+import { isFreeMap, type Product } from "@/lib/products";
 import { ProductCardImage } from "@/components/ProductCardImage";
 import { INLINE_LINK } from "@/components/Button";
 import { StarRating } from "@/components/StarRating";
@@ -80,6 +80,7 @@ export function ProductCard({
         });
   // images появился вместе с галереей; у старых данных его может не быть —
   // тогда листать нечего, показываем одну обложку.
+  const free = isFreeMap(product.priceCents, product.buyUrl ?? null);
   const images = product.images?.length ? product.images : [product.image];
 
   return (
@@ -97,6 +98,7 @@ export function ProductCard({
         images={images}
         alt={product.title}
         priceLabel={product.price}
+        free={free}
         priority={priority}
       />
 
@@ -149,7 +151,11 @@ export function ProductCard({
           </div>
 
           <span className="shrink-0 text-zinc-500 dark:text-zinc-400">
-            {salesCount ?? 0} {(salesCount ?? 0) === 1 ? "purchase" : "purchases"}
+            {/* У бесплатной карты «покупок» нет — её скачивают (07.12). */}
+            {salesCount ?? 0}{" "}
+            {free
+              ? (salesCount ?? 0) === 1 ? "download" : "downloads"
+              : (salesCount ?? 0) === 1 ? "purchase" : "purchases"}
           </span>
         </div>
       </div>

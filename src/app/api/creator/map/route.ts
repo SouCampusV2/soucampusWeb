@@ -17,6 +17,7 @@ import {
 import { templateFor } from "@/lib/rejection";
 import { descriptionImageSources } from "@/lib/sanitize";
 import { checkCreatorQuota, type QuotaUsage } from "@/lib/creator-quotas";
+import { getAdminUser } from "@/lib/admin";
 
 // ============================================================
 // Шлюз записи, путь №2: создание и правка карты (2026-09-13).
@@ -153,7 +154,23 @@ export async function POST(request: Request) {
         profile.submissions_blocked_until as string | null,
         Boolean(profile.is_admin)
       )
-    : update(user.id, body.productId, map);
+    : update(user.id, body.productId, map, await isSelfModerated(user.id, profile.is_admin));
+}
+
+/**
+ * Правит модератор — владелец сайта, а не креатор (07.12, просьба
+ * владельца: его правка не должна ждать одобрения от него же).
+ *
+ * ⚠️ Не флаг is_admin, а полный вход в админку (getAdminUser): с
+ * привязанным приложением нужен ещё и код. Иначе украденный пароль
+ * админа давал бы менять картинки и файл живой карты мимо очереди —
+ * ровно то, что одобрение и стережёт. is_admin из profiles — только
+ * чтобы не звать проверку у каждого креатора.
+ */
+async function isSelfModerated(userId: string, isAdmin: unknown): Promise<boolean> {
+  if (!isAdmin) return false;
+  const admin = await getAdminUser();
+  return admin?.id === userId;
 }
 
 // ------------------------------------------------------------
@@ -292,7 +309,8 @@ async function create(
 async function update(
   userId: string,
   productId: string | undefined,
-  map: MapSubmission
+  map: MapSubmission,
+  selfModerated: boolean
 ): Promise<NextResponse> {
   if (!productId) {
     return NextResponse.json({ error: "bad request" }, { status: 400 });
@@ -395,7 +413,14 @@ async function update(
   // media_changed_at), чтобы не гнать файл через сканер ради отказа;
   // здесь — тот же отказ для запроса мимо формы.
   const approved = product.state === "live" || product.state === "hidden";
-  if (approved && fileChanged) {
+  // Своя одобренная карта модератора: в очередь не уходит, и лимиты
+  // очереди (неделя на файл, 5 отправок картинок в час) ей не нужны —
+  // они берегут модератора от потока правок, а здесь он сам и правит.
+  // Новый файл одобряет база (триггер z_products_stamp_approved_file,
+  // миграция 20261207120000). Отклонённая или ждущая карта админа идёт
+  // обычным путём: там правило не про «вернуть в очередь».
+  const skipReview = approved && selfModerated;
+  if (approved && fileChanged && !skipReview) {
     const until = mediaChangeBlockedUntil(
       product.media_changed_at as string | null,
       new Date()
@@ -409,7 +434,7 @@ async function update(
       );
     }
   }
-  if (approved && !fileChanged && (imagesChanged || descriptionImagesChanged)) {
+  if (approved && !skipReview && !fileChanged && (imagesChanged || descriptionImagesChanged)) {
     const limited = await enforceRateLimit("map-images", productId);
     if (limited) {
       const retry = Number(limited.headers.get("Retry-After") ?? "0");
@@ -446,7 +471,8 @@ async function update(
   const outcome = outcomeOfAuthorEdit(
     product.state as ProductState,
     fileChanged,
-    imagesChanged || descriptionImagesChanged
+    imagesChanged || descriptionImagesChanged,
+    selfModerated
   );
   if (outcome) {
     patch.state = outcome.state;

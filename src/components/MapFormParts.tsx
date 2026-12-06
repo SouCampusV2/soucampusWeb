@@ -79,8 +79,17 @@ export function EditorToolbar({
     {
       label: "Link",
       icon: <LinkSimple size={16} weight="bold" />,
-      active: editor.isActive("link"),
+      active: editor.isActive("link") || Boolean(editor.getAttributes("image").href),
       onClick: () => {
+        // Выделена картинка — ссылка ставится ей атрибутом (07.12, см.
+        // LinkedImage в RichTextEditor). Пустое поле снимает ссылку.
+        if (editor.isActive("image")) {
+          const current = (editor.getAttributes("image").href as string | null) ?? "";
+          const url = window.prompt("Link for this image (empty to remove)", current);
+          if (url === null) return;
+          editor.chain().focus().updateAttributes("image", { href: url.trim() || null }).run();
+          return;
+        }
         const url = window.prompt("Link URL");
         if (url) editor.chain().focus().setLink({ href: url }).run();
       },

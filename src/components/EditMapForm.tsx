@@ -65,6 +65,7 @@ export function EditMapForm({
   reactionOptions,
   doneHref,
   freeOnly = false,
+  selfModerated = false,
 }: {
   product: EditableProduct;
   /** Список реакций из базы — читает его страница, форма клиентская. */
@@ -76,6 +77,13 @@ export function EditMapForm({
   doneHref: string;
   /** Платная цена закрыта (paid-maps.ts): сохранится цена 0. */
   freeOnly?: boolean;
+  /**
+   * Правит модератор свою карту (админка, полный вход): одобренная карта
+   * не уходит в очередь, лимиты на файл и картинки не действуют (07.12).
+   * Только для текстов формы — решает сервер (/api/creator/map), а не
+   * этот флаг.
+   */
+  selfModerated?: boolean;
 }) {
   const router = useRouter();
   const refresh = useRefresh();
@@ -201,7 +209,7 @@ export function EditMapForm({
     // лимиту, который был известен заранее). Сервер проверяет то же
     // самое ещё раз — для запроса мимо формы.
     const approved = product.state === "live" || product.state === "hidden";
-    const until = approved ? mediaChangeBlockedUntil(product.mediaChangedAt, new Date()) : null;
+    const until = approved && !selfModerated ? mediaChangeBlockedUntil(product.mediaChangedAt, new Date()) : null;
     if (until) {
       setError(
         `The map file of a live map can be replaced once a week. Next file change from ${until.toLocaleString("en-GB", {
@@ -222,7 +230,36 @@ export function EditMapForm({
     setMapFile(file);
   }
 
-  async function handleSubmit(event: React.FormEvent) {
+  // «Save changes?» со списком изменений (07.12, владелец: подтверждение
+  // на Save). Сначала проверки формы, потом диалог, потом запись.
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const approved = product.state === "live" || product.state === "hidden";
+  const newImages = images.some((i) => i.kind === "new");
+  // Считается при открытии диалога, а не на каждый рендер: это разбор
+  // HTML описания, а рендер — каждое нажатие клавиши в редакторе.
+  const [newDescriptionImages, setNewDescriptionImages] = useState(false);
+  // Уйдёт ли карта в очередь — то же правило, что на сервере
+  // (outcomeOfAuthorEdit + skipReview), здесь только чтобы сказать заранее.
+  const sendsToReview =
+    isResubmit ||
+    (approved && !selfModerated && (mapFile !== null || newImages || newDescriptionImages));
+
+  function changeList(): string[] {
+    const list: string[] = [];
+    if (title !== product.title) list.push("Title");
+    if (summary !== product.summary) list.push("Short summary");
+    if (priceInput !== (product.priceCents / 100).toFixed(2)) list.push("Price");
+    if (category !== (product.category ?? FORM_CATEGORIES[0].slug)) list.push("Category");
+    if (imagesChanged) list.push(newImages ? "Images (new ones added)" : "Images (order or removed)");
+    if (descriptionChanged) list.push(newDescriptionImages ? "Description (with new images)" : "Description");
+    if (JSON.stringify(specs) !== JSON.stringify(product.specs)) list.push("Map details");
+    if (reactionOptionId !== product.reactionOptionId) list.push("Reaction");
+    if (buyUrl.trim() !== (product.buyUrl ?? "")) list.push("BuiltByBit page");
+    if (mapFile) list.push(`Map file → ${mapFile.name}`);
+    return list;
+  }
+
+  function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
 
@@ -258,6 +295,16 @@ export function EditMapForm({
       return;
     }
 
+    setNewDescriptionImages(
+      descriptionChanged && hasNewImageSrc(initialDescription.current ?? "", editor.getHTML())
+    );
+    setConfirmOpen(true);
+  }
+
+  async function save() {
+    setConfirmOpen(false);
+    if (!editor) return;
+    const priceEuros = freeOnly ? 0 : Number(priceInput.replace(",", "."));
     setPending(true);
 
     try {
@@ -367,7 +414,13 @@ export function EditMapForm({
       {/* Предупреждение о повторной модерации — до того, как человек
           выберет новый файл, а не после отправки формы. С 03.12 (S-18)
           картинки идут тем же путём, что и файл, и не чаще раза в неделю. */}
-      {product.state === "live" && (
+      {product.state === "live" && selfModerated && (
+        <p className="rounded-2xl bg-lime-50 px-4 py-3 text-sm text-lime-800 dark:bg-lime-950/40 dark:text-lime-200">
+          Your own map: changes go live right away, without review. A new
+          map file reaches buyers as soon as you save.
+        </p>
+      )}
+      {product.state === "live" && !selfModerated && (
         <p className="flex gap-2.5 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
           <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />
           <span>
@@ -387,7 +440,7 @@ export function EditMapForm({
         <div className="order-first lg:order-last">
           <div className="lg:sticky lg:top-24">
             <GalleryPicker picker={gallery} compact />
-            {product.state === "live" && images.some((i) => i.kind === "new") && (
+            {product.state === "live" && !selfModerated && newImages && (
               <p className="mt-3 flex gap-2 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
                 <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />
                 Saving sends the map back to review: it leaves the marketplace until the new images are checked.
@@ -497,7 +550,7 @@ export function EditMapForm({
             {/* Предупреждение — как только выбран новый файл у живой
                 карты, до сохранения (24.11). Плашка сверху говорит об
                 этом заранее; здесь — в момент решения. */}
-            {mapFile && product.state === "live" && (
+            {mapFile && product.state === "live" && !selfModerated && (
               <p className="mt-2 flex gap-2 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
                 <Warning size={18} weight="fill" className="mt-0.5 shrink-0" />
                 Saving sends the map back to review: it leaves the marketplace until the new file is checked.
@@ -535,6 +588,32 @@ export function EditMapForm({
           Cancel
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={isResubmit ? "Resubmit for review?" : "Save changes?"}
+        description={
+          sendsToReview
+            ? isResubmit
+              ? "The map goes to review again. It's back on the marketplace once it's approved."
+              : "This sends the map back to review: it leaves the marketplace until the new file or images are checked."
+            : undefined
+        }
+        confirmLabel={isResubmit ? "Resubmit" : "Save"}
+        cancelLabel="Back to editing"
+        onConfirm={() => void save()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        {changeList().length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm text-zinc-700 dark:text-zinc-300">
+            {changeList().map((item) => (
+              <li key={item} className="flex gap-2">
+                <span aria-hidden>•</span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        )}
+      </ConfirmDialog>
       {/* «Уйти без сохранения?» — ссылка, «назад» в браузере (24.11,
           use-unsaved-guard.ts). На перезагрузку браузер покажет своё. */}
       <ConfirmDialog
@@ -563,4 +642,18 @@ export function RejectionNote({ product }: { product: EditableProduct }) {
       {product.rejectionReason}
     </p>
   );
+}
+
+/**
+ * Есть ли в новом описании картинка, которой не было в прежнем. Та же
+ * мысль, что hasNewDescriptionImage на сервере, но в браузере — разбор
+ * через DOMParser, без санитайзера в бандле.
+ */
+function hasNewImageSrc(previousHtml: string, nextHtml: string): boolean {
+  const srcs = (html: string) =>
+    Array.from(new DOMParser().parseFromString(html, "text/html").images).map(
+      (img) => img.getAttribute("src") ?? ""
+    );
+  const before = new Set(srcs(previousHtml));
+  return srcs(nextHtml).some((src) => !before.has(src));
 }

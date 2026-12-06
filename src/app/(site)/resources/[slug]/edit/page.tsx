@@ -4,6 +4,7 @@ import { Unbounded } from "next/font/google";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/current-user";
 import { getOwnProduct } from "@/lib/moderation";
+import { getAdminUser } from "@/lib/admin";
 import { isAdminProfile, isCreator } from "@/lib/creator-applications";
 import { getReactionOptions } from "@/lib/reactions";
 import { EditMapForm, RejectionNote } from "@/components/EditMapForm";
@@ -47,6 +48,7 @@ export default async function EditOwnMapPage({
   // откажет на сохранении. Причина отзыва написана на /resources.
   if (!(await isCreator(supabase, user.id))) redirect("/resources");
 
+  const isAdmin = await isAdminProfile(supabase, user.id);
   const reactionOptions = await getReactionOptions();
 
   return (
@@ -73,7 +75,10 @@ export default async function EditOwnMapPage({
               product={product}
               reactionOptions={reactionOptions}
               doneHref="/resources"
-              freeOnly={!(await isAdminProfile(supabase, user.id))}
+              freeOnly={!isAdmin}
+              // Полный вход в админку (с кодом) — та же проверка, что
+              // в /api/creator/map. Флаг только для текстов формы.
+              selfModerated={isAdmin && (await getAdminUser())?.id === user.id}
             />
           </div>
         </div>

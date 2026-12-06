@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { descriptionImageSources, sanitizeDescription } from "./sanitize";
+import { disallowedDescriptionLinks } from "./description-links";
 
 // Адрес базы передаётся явно: в тестах переменной окружения нет, а без
 // неё «нашего Storage» не существует и отказ получила бы любая картинка.
@@ -203,5 +204,29 @@ describe("sanitizeDescription — размер картинки (04.12)", () => 
     expect(clean(`<img src="${OWN_IMAGE}" width="100%;background:url(x)">`)).toBe(
       `<img src="${OWN_IMAGE}" />`
     );
+  });
+});
+
+// 07.12: ссылка на картинке. Редактор пишет её обёрткой <a href><img></a>
+// (LinkedImage в RichTextEditor.tsx) — проверяем, что шлюз и показ видят
+// её как любую другую ссылку.
+describe("картинка со ссылкой (07.12)", () => {
+  const img = `<img src="${OWN_IMAGE}" class="rounded-xl">`;
+
+  it("ссылка на Discord: шлюз пропускает, на витрине остаётся ссылкой", () => {
+    const html = `<a href="https://discord.gg/abc">${img}</a>`;
+    expect(disallowedDescriptionLinks(html)).toEqual([]);
+    const out = clean(html);
+    expect(out).toContain('<a href="https://discord.gg/abc"');
+    expect(out).toContain("<img");
+  });
+
+  it("ссылка на чужой сайт: шлюз отказывает, на витрине — просто картинка", () => {
+    const html = `<a href="https://evil.example/x">${img}</a>`;
+    expect(disallowedDescriptionLinks(html)).toEqual(["https://evil.example/x"]);
+    const out = clean(html);
+    expect(out).not.toContain("evil.example");
+    expect(out).not.toContain("<a");
+    expect(out).toContain("<img");
   });
 });

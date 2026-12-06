@@ -21,11 +21,14 @@ export function ProductCardImage({
   images,
   alt,
   priceLabel,
+  free = false,
   priority = false,
 }: {
   images: string[];
   alt: string;
   priceLabel: string;
+  /** Бесплатная карта — зелёный чип, как плашка «Free map» на её странице. */
+  free?: boolean;
   /**
    * Грузить обложку сразу, без ожидания прокрутки.
    *
@@ -126,7 +129,11 @@ export function ProductCardImage({
 
       {/* Цена — чип поверх фото, как теги портфолио: без dark:-вариантов,
           по DESIGN.md чипы на фото читаются одинаково в обеих темах. */}
-      <span className="absolute right-3 top-3 z-10 rounded-full bg-[#fbfbff]/90 px-3 py-1 text-xs font-semibold text-zinc-950 backdrop-blur-sm">
+      <span
+        className={`absolute right-3 top-3 z-10 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-sm ${
+          free ? "bg-lime-100/90 text-lime-800" : "bg-[#fbfbff]/90 text-zinc-950"
+        }`}
+      >
         {priceLabel}
       </span>
     </div>

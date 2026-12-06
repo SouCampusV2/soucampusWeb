@@ -69,6 +69,7 @@ export function UploadMapForm({
   submittedHref,
   cancelHref,
   freeOnly = false,
+  templates = [],
 }: {
   /** Список реакций из базы — читает его страница, форма клиентская. */
   reactionOptions: ReactionOption[];
@@ -78,6 +79,12 @@ export function UploadMapForm({
   cancelHref: string;
   /** Платная цена закрыта (paid-maps.ts): цена всегда 0. */
   freeOnly?: boolean;
+  /**
+   * Свои карты для «Start from…» (07.12): только id и название. Само
+   * описание форма берёт у /api/creator/map/template — там и проверка,
+   * что карта своя.
+   */
+  templates?: { id: string; title: string }[];
 }) {
   const router = useRouter();
 
@@ -160,6 +167,38 @@ export function UploadMapForm({
       setError(err instanceof Error ? err.message : "Couldn't upload the image.");
     } finally {
       setDescUploading(false);
+    }
+  }
+
+  // «Start from…» (07.12): описание своей прошлой карты в редактор —
+  // вместе с картинками, теми же адресами. Остальные поля не трогаем.
+  const [templateId, setTemplateId] = useState("");
+  const [templateLoading, setTemplateLoading] = useState(false);
+  async function startFrom(id: string) {
+    // «Blank description» описание не стирает: может, его уже правили.
+    if (!id) {
+      setTemplateId("");
+      return;
+    }
+    if (!editor) return;
+    if (!editor.isEmpty && !window.confirm("Replace the current description with this one?")) {
+      return;
+    }
+    setTemplateId(id);
+    setTemplateLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/creator/map/template?id=${encodeURIComponent(id)}`);
+      const body = (await res.json().catch(() => ({}))) as { description?: string };
+      if (!res.ok || typeof body.description !== "string") {
+        throw new Error("Couldn't load that description. Try again.");
+      }
+      editor.commands.setContent(body.description);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't load that description.");
+      setTemplateId("");
+    } finally {
+      setTemplateLoading(false);
     }
   }
 
@@ -334,6 +373,19 @@ export function UploadMapForm({
           />
 
           {/* Description — Tiptap WYSIWYG */}
+          {templates.length > 0 && (
+            <SelectField
+              id="startFrom"
+              label="Start from one of your maps"
+              hint="· copies the description with its images, nothing else"
+              value={templateId}
+              onChange={(v) => void startFrom(v)}
+              options={[
+                { value: "", label: templateLoading ? "Loading…" : "Blank description" },
+                ...templates.map((t) => ({ value: t.id, label: t.title })),
+              ]}
+            />
+          )}
           <div>
             <span className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
               Description
