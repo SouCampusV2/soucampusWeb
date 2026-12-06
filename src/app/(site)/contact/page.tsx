@@ -45,7 +45,7 @@ export default function ContactPage() {
           высокую секцию (её сильно удлинил калькулятор) он давал видимую
           жёсткую грань посередине. Его работа — подсветить навбар и
           заголовок, а не закрыть секцию целиком. */}
-      <section className="relative overflow-x-clip pb-8 pt-20 sm:pb-16">
+      <section className="relative overflow-x-clip pb-8 pt-10 sm:pt-20 sm:pb-16">
         <PageGlow color="rgba(59,130,246,0.35)" />
         <div className="mx-auto grid max-w-6xl items-start gap-10 px-6 sm:grid-cols-2">
           <div>

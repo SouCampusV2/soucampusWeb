@@ -224,6 +224,28 @@ describe("outcomeOfAuthorEdit — повторяет guard_product_author_edit",
     }
   });
 
+  // 07.12: модератор правит свою карту — ждать одобрения от себя незачем.
+  it("админ правит свою одобренную карту — состояние не меняется", () => {
+    for (const state of ["live", "hidden"] as const) {
+      expect(outcomeOfAuthorEdit(state, true, true, true)).toBeNull();
+      expect(outcomeOfAuthorEdit(state, false, true, true)).toBeNull();
+    }
+  });
+
+  it("отклонённая карта админа уходит на разбор как обычно", () => {
+    expect(outcomeOfAuthorEdit("rejected", false, false, true)).toEqual({
+      state: "pending",
+      submissionKind: "after_rejection",
+    });
+  });
+
+  it("у креатора без флага правило прежнее", () => {
+    expect(outcomeOfAuthorEdit("live", false, true, false)).toEqual({
+      state: "pending",
+      submissionKind: "images_changed",
+    });
+  });
+
   it("файл и картинки вместе — это замена файла", () => {
     expect(outcomeOfAuthorEdit("live", true, true)).toEqual({
       state: "pending",

@@ -69,6 +69,9 @@ export default async function AdminEditMapPage({
           product={product}
           reactionOptions={reactionOptions}
           doneHref="/admin/products"
+          // Эта страница открыта только при полном входе в админку
+          // (getAdminUser выше), и карта — своя: сервер решит так же.
+          selfModerated
         />
       </div>
     </div>

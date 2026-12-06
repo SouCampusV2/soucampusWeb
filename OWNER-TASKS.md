@@ -120,26 +120,51 @@ ssh -i ~/.ssh/bocampus_vps deploy@76.13.156.182 'git -C bocampus branch --show-c
 - [ ] Тот же Discord на втором аккаунте → «already connected to another
       account».
 
-### 13. Бот сообщает сайту, кто на сервере — включить (06.12)
+### 13. Бот сообщает сайту, кто на сервере — включить (06.12; сайт готов)
 
-Код входа `POST /api/discord/members` в `dev`. Порядок важен: сначала
-миграция, потом код (`RULES.md` → «Миграции»).
-- [ ] Миграция `20261206120000_discord_members_sync.sql` на **preview**
+Сайт готов 06.12: миграция на обеих базах (прод — журнал, владелец), секрет в Vercel, мёрж `4c05998`, проверка на проде — 404 без подписи, 200 с подписью. Осталось одно — последний пункт.
+- [x] Миграция `20261206120000_discord_members_sync.sql` на **preview**
       (SQL-редактор), проверить: `select version from ops.applied_migrations
       where version like '20261206%';`
-- [ ] Vercel → Settings → Environment Variables → `DISCORD_BRIDGE_SECRET`,
+- [x] Vercel → Settings → Environment Variables → `DISCORD_BRIDGE_SECRET`,
       Production **и** Preview — то же значение, что `SITE_BRIDGE_SECRET` на
       VPS бота (06.12 сгенерировала сессия бота). В чат и git не писать.
       Затем Redeploy (переменная попадает только в новый деплой).
-- [ ] Проверка на preview (секрет — переменной только на время команды):
+- [x] Проверка на preview (секрет — переменной только на время команды):
       в PowerShell `$env:DISCORD_BRIDGE_SECRET="…"; npm run check:discord-members -- https://soucampus-builds-git-dev-sou-campus.vercel.app; Remove-Item Env:DISCORD_BRIDGE_SECRET`
       → две галочки. Твой Discord ID последним аргументом — он будет в
       `linked`. `--full` не обязателен: на preview он снимет и твою плашку
       (вернёт «Check again»).
-- [ ] Та же миграция на **проде**, потом мёрж в `master`.
-- [ ] Сказать сессии бота: адрес готов на проде — бот включает
-      синхронизацию. Вектор подписи для его теста — в
+- [x] Та же миграция на **проде**, потом мёрж в `master`.
+- [x] Сказать сессии бота: адрес готов на проде — бот включает
+      синхронизацию (бот включил 06.12, первая сверка на проде прошла). Вектор подписи для его теста — в
       `src/lib/discord-members.test.ts`.
+
+### 14. Правки своих карт без очереди, «Start from…», ссылка на картинке (07.12)
+
+В `dev`. Порядок — миграция, потом код (`docs/RULES.md` → «Миграции»).
+- [ ] Миграция `20261207120000_admin_own_file_approved.sql` на **preview**,
+      проверка: `select version from ops.applied_migrations where version like '20261207%';`
+- [ ] На preview под своим аккаунтом (вход в админку с кодом):
+  - [ ] Своя живая карта: новая картинка в описании → Save → диалог со
+        списком, без слов про review → карта осталась live, в очереди её нет.
+  - [ ] Своя живая карта: новый файл → Save → карта live; на `/purchases`
+        купившего (или своей тестовой покупки) скачивается **новый** файл.
+  - [ ] Под обычным креатором: новая картинка у живой карты → диалог
+        говорит «This sends the map back to review» → карта в очереди.
+  - [ ] Add a map → «Start from one of your maps» → описание с картинками
+        встало в редактор; название, цена, файл пустые.
+  - [ ] Картинка в описании: кликнуть по ней → кнопка Link → ссылка на
+        Discord → Save → на странице карты картинка кликается. Ссылка на
+        чужой сайт → Save отказывает.
+  - [ ] Бесплатная карта: на витрине зелёный чип «Free» и «N downloads»,
+        на странице плитка Downloads. Карта с BuiltByBit — как раньше.
+  - [ ] Взял бесплатную карту → Disconnect Discord в Settings → My purchases:
+        оранжевая плашка и «How to download» вместо Download.
+- [ ] Та же миграция на **проде**, потом мёрж в `master`.
+- [ ] На проде в редакторе: ссылка `https://discord.com/invite/EHudSpvEVV`
+      на картинки «Want something custom?» и «Any problem?» в твоих двух
+      картах. В очередь они не уйдут (правка своей карты).
 
 ## 🟢 Закрытые
 

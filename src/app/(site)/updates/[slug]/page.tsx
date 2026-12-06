@@ -82,7 +82,7 @@ export default async function UpdatePage({
 
   return (
     <main className="relative w-full overflow-x-clip px-6">
-      <div className="relative mx-auto max-w-6xl pb-16 pt-20 sm:pb-24">
+      <div className="relative mx-auto max-w-6xl pb-16 pt-10 sm:pt-20 sm:pb-24">
         <PageGlow color="rgba(251,146,60,0.35)" />
 
         <article className="mx-auto max-w-3xl">

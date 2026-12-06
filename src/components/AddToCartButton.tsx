@@ -8,6 +8,7 @@ import { useCart, type CartItem } from "@/lib/cart-context";
 import { readApiError } from "@/lib/api-error";
 import { createSupabaseBrowser } from "@/lib/supabase-browser";
 import { WaiverCheckbox } from "@/components/WaiverCheckbox";
+import { FreeMapsDiscordNote } from "@/components/FreeMapsDiscordNote";
 
 // Кнопка на странице товара. Оформление заказа — только через /cart,
 // даже для одной покупки: один путь чекаута проще двух.
@@ -319,6 +320,9 @@ export function AddToCartButton({
             Add to cart
             <CartIcon bump={bump} />
           </Button>
+          {/* До нажатия, а не после отказа: раньше о Discord человек
+              узнавал, только упёршись в 403 (06.12, владелец). */}
+          <FreeMapsDiscordNote className="mt-3" />
         </>
       ) : (
         <>

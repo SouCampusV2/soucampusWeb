@@ -287,7 +287,13 @@ export type EditOutcome = {
 export function outcomeOfAuthorEdit(
   state: ProductState,
   fileChanged: boolean,
-  imagesChanged: boolean
+  imagesChanged: boolean,
+  /**
+   * Правит модератор свою карту (07.12): одобренная остаётся одобренной —
+   * ждать одобрения от самого себя незачем. Кто это — решает обработчик
+   * по полному входу в админку, не флаг из формы.
+   */
+  selfModerated = false
 ): EditOutcome | null {
   if (state === "suspended") {
     return { state: "pending", submissionKind: "after_takedown" };
@@ -310,6 +316,7 @@ export function outcomeOfAuthorEdit(
   // карта меняла обложку и галерею на рекламу или чужую работу, и
   // модерация этого не видела. Миграция 20261203120000.
   if (state === "live" || state === "hidden") {
+    if (selfModerated) return null;
     if (fileChanged) return { state: "pending", submissionKind: "file_changed" };
     if (imagesChanged) return { state: "pending", submissionKind: "images_changed" };
   }

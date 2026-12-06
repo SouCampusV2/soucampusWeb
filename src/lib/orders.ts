@@ -571,6 +571,12 @@ export type PurchasedItem = {
    */
   fileBlocked: boolean;
   purchasedAt: string;
+  /**
+   * Взята бесплатно и ни разу не оплачена (07.12). Такую карту скачивание
+   * отдаёт только участнику Discord-сервера — то же правило, что в
+   * grantForUser (downloads.ts): хоть один платный заказ снимает замок.
+   */
+  free: boolean;
 };
 
 /**
@@ -598,7 +604,7 @@ export type PurchasedItem = {
 export async function getPurchasesForUser(userId: string): Promise<PurchasedItem[]> {
   const db = getSupabaseAdmin();
   const select =
-    `created_at, order_items(product_id, title, products(slug, ${DELIVERY_FIELDS}))`;
+    `created_at, order_items(product_id, title, price_cents, products(slug, ${DELIVERY_FIELDS}))`;
 
   const byUser = await db
     .from("orders")
@@ -614,6 +620,7 @@ export async function getPurchasesForUser(userId: string): Promise<PurchasedItem
       | {
           product_id: string;
           title: string;
+          price_cents: number | null;
           products:
             | ({ slug: string | null } & DeliveryRow)
             | ({ slug: string | null } & DeliveryRow)[]
@@ -623,6 +630,14 @@ export async function getPurchasesForUser(userId: string): Promise<PurchasedItem
   };
 
   const byProduct = new Map<string, PurchasedItem>();
+  // Платил ли за карту хоть раз — по ВСЕМ заказам, а не по выбранному
+  // ниже свежему: взял бесплатно, потом купил — замка уже нет.
+  const everPaid = new Set<string>();
+  for (const order of (byUser.data ?? []) as unknown as OrderRow[]) {
+    for (const item of order.order_items ?? []) {
+      if (Number(item.price_cents ?? 0) > 0) everPaid.add(item.product_id);
+    }
+  }
   for (const order of (byUser.data ?? []) as unknown as OrderRow[]) {
     for (const item of order.order_items ?? []) {
       // ⚠️ У дубля берём БОЛЕЕ СВЕЖУЮ дату, а не первую попавшуюся.
@@ -643,6 +658,7 @@ export async function getPurchasesForUser(userId: string): Promise<PurchasedItem
         filePath: deliverablePath(product),
         fileBlocked: Boolean(product?.file_blocked),
         purchasedAt: order.created_at,
+        free: false,
       });
     }
   }
@@ -652,6 +668,8 @@ export async function getPurchasesForUser(userId: string): Promise<PurchasedItem
   // в базе всё равно ничего бы не гарантировала. До 2026-08-28 порядка
   // не было вовсе — список показывался в том виде, в каком его вернула
   // база, и только что купленная карта могла оказаться в середине.
+  for (const item of byProduct.values()) item.free = !everPaid.has(item.productId);
+
   return Array.from(byProduct.values()).sort(
     (a, b) => Date.parse(b.purchasedAt) - Date.parse(a.purchasedAt)
   );

@@ -9,6 +9,7 @@ import {
   getAllProductsWithStats,
   getProduct,
   getProductStats,
+  isFreeMap,
 } from "@/lib/products";
 import { pickSimilar } from "@/lib/similar";
 import { getCreatorsById } from "@/lib/creators";
@@ -421,6 +422,7 @@ export default async function ProductPage({
             specs={product.specs}
             updatedAt={product.updatedAt}
             salesCount={salesCount}
+            free={isFreeMap(product.priceCents, product.buyUrl)}
             views={views}
           />
 

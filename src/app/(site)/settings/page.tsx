@@ -74,7 +74,7 @@ export default async function SettingsPage({
   return (
     <main className="relative w-full overflow-x-clip">
       <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-20">
+      <section className="relative pb-28 pt-10 sm:pt-20">
 
         <div className="mx-auto max-w-6xl px-6">
           <h1

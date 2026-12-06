@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useEditor, EditorContent, type Editor } from "@tiptap/react";
+import { useEditor, EditorContent, mergeAttributes, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
@@ -32,6 +32,41 @@ import { EditorToolbar, EDITOR_CONTENT_CLASS } from "@/components/MapFormParts";
 // колбэком, а не поднимать useEditor в форму, — единственный способ
 // оставить импорты Tiptap внутри этого файла, иначе ленивая загрузка
 // теряет смысл: тот, кто вызывает useEditor, тянет библиотеку к себе.
+// Картинка со ссылкой (07.12, владелец: «ссылка на картинку не ставится»).
+//
+// Почему не обычный Link: в Tiptap ссылка — МЕТКА (mark), как жирный, а
+// картинка — УЗЕЛ (node), и метка на этот узел не вешается. Поэтому
+// адрес хранится атрибутом самой картинки, а в HTML выходит обёрткой:
+// <a href="…"><img …></a>. Обратно, при открытии описания, атрибут
+// читается из родительского <a>.
+//
+// Проверку ссылки здесь не повторяем: при сохранении шлюз
+// (disallowedDescriptionLinks) разбирает КАЖДЫЙ <a href> в HTML, при
+// показе — санитайзер. Ссылка с картинки для них ничем не отличается
+// от ссылки в тексте, обхода правила 12.11 нет.
+const LinkedImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      href: {
+        default: null,
+        // rendered: false — в атрибуты <img> не попадает; обёртку <a>
+        // рисует renderHTML ниже.
+        rendered: false,
+        parseHTML: (element: HTMLElement) =>
+          element.parentElement?.tagName === "A"
+            ? element.parentElement.getAttribute("href")
+            : null,
+      },
+    };
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    const img = ["img", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)] as const;
+    const href = node.attrs.href as string | null;
+    return href ? ["a", { href }, img] : img;
+  },
+});
+
 export function RichTextEditor({
   content,
   onReady,
@@ -77,7 +112,7 @@ export function RichTextEditor({
       // Размер тянется за уголки (04.12): ширина сохраняется атрибутом
       // width, высота следует пропорции. Санитайзер пропускает только
       // число (sanitize.ts), на витрине картинка всё равно не шире текста.
-      Image.configure({
+      LinkedImage.configure({
         HTMLAttributes: { class: "rounded-xl" },
         resize: {
           enabled: true,

@@ -31,7 +31,7 @@ export default function SupportPage() {
     // items-start, а не items-center: по центру текст сползал вниз вслед
     // за высокой картинкой, и зазор под навбаром выходил больше pt-20
     // (DESIGN.md → «Отступ от навбара»).
-    <main className="w-full mx-auto grid max-w-6xl flex-1 items-start gap-10 px-6 pb-16 pt-20 sm:grid-cols-2 sm:pb-28">
+    <main className="w-full mx-auto grid max-w-6xl flex-1 items-start gap-10 px-6 pb-16 pt-10 sm:pt-20 sm:grid-cols-2 sm:pb-28">
       <div>
         {/* Заголовок — имя страницы, без плашки (16.11, одна схема на весь сайт). */}
         <h1

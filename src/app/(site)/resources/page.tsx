@@ -90,7 +90,7 @@ export default async function ResourcesPage({
   return (
     <main className="relative w-full overflow-x-clip px-6">
       <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-20">
+      <section className="relative pb-28 pt-10 sm:pt-20">
         <div className="mx-auto max-w-3xl">
           {/* Заголовок по центру — как у My purchases и Settings (24.11,
               владелец: три страницы одного меню выравнивались по-разному).

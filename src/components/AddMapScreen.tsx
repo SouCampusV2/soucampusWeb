@@ -113,6 +113,11 @@ export async function AddMapScreen({
           submittedHref={submittedHref}
           cancelHref={cancelHref}
           freeOnly={freeOnly}
+          // Описание прошлой карты как основа новой (07.12). Сюда — только
+          // id и название; само описание отдаёт сервер после проверки.
+          templates={own
+            .filter((p) => p.state !== "deleted")
+            .map((p) => ({ id: p.id, title: p.title }))}
         />
       </div>
     </>

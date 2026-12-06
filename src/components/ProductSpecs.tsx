@@ -61,12 +61,15 @@ export function ProductSpecs({
   specs,
   updatedAt,
   salesCount,
+  free = false,
   views,
 }: {
   specs: Specs;
   /** Когда карту правили в последний раз (products.updated_at). */
   updatedAt: string | null;
   salesCount: number;
+  /** Бесплатная карта: плитка зовётся Downloads, а не Purchases (07.12). */
+  free?: boolean;
   /** Уникальные посетители страницы карты; 0 — счётчик недоступен. */
   views: number;
 }) {
@@ -96,7 +99,9 @@ export function ProductSpecs({
   if (fileSize) tiles.push({ value: fileSize, label: "File size" });
   tiles.push({
     value: String(salesCount),
-    label: salesCount === 1 ? "Purchase" : "Purchases",
+    label: free
+      ? salesCount === 1 ? "Download" : "Downloads"
+      : salesCount === 1 ? "Purchase" : "Purchases",
   });
 
   const rows: { label: string; values: string[] }[] = [

@@ -288,7 +288,7 @@ DELETE-политик нет ни у одного и не должно быть:
 | Колонка | Кто пишет | Кто читает |
 |---|---|---|
 | `file_path` | автор через шлюз `/api/creator/map` | модератор в очереди |
-| `approved_file_path` | **только база**, триггер `z_products_stamp_approved_file` на переходе `pending → live` | покупатель: скачивание, `/purchases`, страница успеха — через `deliverablePath` |
+| `approved_file_path` | **только база**, триггер `z_products_stamp_approved_file` на переходе `pending → live`; с 07.12 ещё при смене файла одобренной карты админа под служебным ключом (`20261207120000`) | покупатель: скачивание, `/purchases`, страница успеха — через `deliverablePath` |
 | `file_blocked`, `file_block_reason` | админ кнопкой Block file в `/admin/products` | скачивание: заблокированный файл не отдаётся никому |
 
 `hidden → live` и `suspended → live` одобренный файл не меняют: на этих

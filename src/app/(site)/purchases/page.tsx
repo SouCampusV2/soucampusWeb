@@ -13,6 +13,8 @@ import { PageGlow } from "@/components/PageGlow";
 import { BUTTON_COLORS } from "@/components/Button";
 import { LocalTime } from "@/components/LocalTime";
 import { FreshBadge } from "@/components/FreshBadge";
+import { FreeMapsAccessBanner } from "@/components/FreeMapsAccessBanner";
+import { canGetFreeMaps, getDiscordAccess, type DiscordAccess } from "@/lib/discord-access";
 
 const displayFont = Unbounded({ weight: "800", subsets: ["latin"] });
 
@@ -49,13 +51,26 @@ export default async function PurchasesPage() {
     url: p.filePath ? downloadHref(p.productId) : null,
   }));
 
+  // Бесплатные карты скачиваются только участнику Discord-сервера (замок
+  // в /api/download). Спрашиваем, только если такие карты есть; сбой
+  // чтения — молчим, а не пугаем: замок всё равно на сервере.
+  let freeAccess: DiscordAccess | null = null;
+  if (downloads.some((d) => d.free)) {
+    try {
+      freeAccess = await getDiscordAccess(user.id);
+    } catch (err) {
+      console.error("[purchases] Discord не прочитался:", err instanceof Error ? err.message : err);
+    }
+  }
+  const freeLocked = freeAccess !== null && !canGetFreeMaps(freeAccess);
+
   // Свои отзывы — чтобы окно открывалось с прежними звёздами и текстом.
   const userRatings = await readUserRatings(supabase, user.id);
 
   return (
     <main className="relative w-full overflow-x-clip px-6">
       <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-20">
+      <section className="relative pb-28 pt-10 sm:pt-20">
         {/* max-w-3xl — одна колонка с /resources (17.11, владелец: «как
             Your resources»); до этого 2xl. */}
         <div className="mx-auto max-w-3xl">
@@ -78,7 +93,9 @@ export default async function PurchasesPage() {
               </Link>
             </div>
           ) : (
-            <ul className="mt-10 space-y-3">
+            <>
+            {freeLocked && freeAccess && <FreeMapsAccessBanner access={freeAccess} />}
+            <ul className={`${freeLocked ? "mt-4" : "mt-10"} space-y-3`}>
               {downloads.map((item) => (
                 <li
                   key={item.productId}
@@ -125,8 +142,18 @@ export default async function PurchasesPage() {
                     </div>
                   </div>
 
-                  {/* Обычный <a>, не next/link: см. downloadHref. */}
-                  {item.url ? (
+                  {/* Бесплатная карта без доступа: вместо Download — путь к
+                      нему. Кнопка вела бы туда же (/api/download уводит в
+                      Settings), но молча — человек не понял бы почему. */}
+                  {item.url && item.free && freeLocked ? (
+                    <Link
+                      href="/settings?discord=required#discord"
+                      className={`inline-flex shrink-0 items-center gap-1.5 px-4 py-2 text-sm font-semibold transition-colors ${BUTTON_COLORS.secondary}`}
+                    >
+                      How to download
+                    </Link>
+                  ) : /* Обычный <a>, не next/link: см. downloadHref. */
+                  item.url ? (
                     <a
                       href={item.url}
                       className={`inline-flex shrink-0 items-center gap-1.5 px-4 py-2 text-sm font-semibold transition-colors ${BUTTON_COLORS.primary}`}
@@ -154,6 +181,7 @@ export default async function PurchasesPage() {
                 </li>
               ))}
             </ul>
+            </>
           )}
         </div>
       </section>
