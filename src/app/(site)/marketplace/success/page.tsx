@@ -22,6 +22,9 @@ const CONFIRM_ATTEMPTS = 8;
 const CONFIRM_INTERVAL_MS = 2000;
 import { DISCORD_INVITE } from "@/lib/site";
 import { WAIVER_TEXT } from "@/lib/legal";
+import { getAllProductsWithStats } from "@/lib/products";
+import { getDiscordAccess, type DiscordAccess } from "@/lib/discord-access";
+import { DiscordAfterPurchase, latestFreeMaps } from "@/components/DiscordAfterPurchase";
 
 // Страница персональная (у каждого свой session_id в адресе) — кэшировать
 // и предсобирать нечего, рендерится на каждый запрос.
@@ -198,6 +201,21 @@ export default async function SuccessPage({
     downloadUrl: item.filePath ? downloadHref(item.productId, sessionId) : null,
   }));
 
+  // Блок «заходи в Discord» (07.12). Оба чтения — не повод ронять страницу
+  // после оплаты: сбой витрины — блок без карт, сбой Discord — приглашение.
+  const [freeMaps, discordAccess] = await Promise.all([
+    getAllProductsWithStats()
+      .then((all) => latestFreeMaps(all))
+      .catch((err) => {
+        console.error("[success] бесплатные карты:", err instanceof Error ? err.message : err);
+        return [];
+      }),
+    getDiscordAccess(viewer!.id).catch((err): DiscordAccess | null => {
+      console.error("[success] Discord:", err instanceof Error ? err.message : err);
+      return null;
+    }),
+  ]);
+
   return (
     <main className="w-full mx-auto max-w-6xl flex-1 px-6 py-16 sm:py-28">
       <ClearCartOnSuccess />
@@ -279,6 +297,12 @@ export default async function SuccessPage({
           </Link>{" "}
           with your receipt email and we&apos;ll resend it.
         </p>
+      </div>
+
+      {/* На всю ширину страницы, а не узкой колонкой заказа (владелец 07.12):
+          так в ряд помещается несколько карт. */}
+      <div className="mt-16">
+        <DiscordAfterPurchase maps={freeMaps} access={discordAccess} />
       </div>
     </main>
   );

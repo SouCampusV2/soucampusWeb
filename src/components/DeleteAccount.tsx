@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/Button";
+import { BUTTON_PILL, DANGER_COLORS } from "@/components/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { createSupabaseBrowser } from "@/lib/supabase-browser";
 import { DELETE_WORD, isDeleteWord } from "@/lib/account-delete";
@@ -75,9 +75,13 @@ export function DeleteAccount() {
         keep them for accounting.
       </p>
       <div className="mt-5">
-        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+        {/* Компактная пилюля, как «Check again» в карточке Discord выше:
+            действие внутри карточки, а не главное действие страницы
+            (DESIGN.md → «Кнопки: две высоты»). Красная — по просьбе
+            владельца 07.12: опасное действие видно цветом сразу. */}
+        <button type="button" onClick={() => setOpen(true)} className={`${BUTTON_PILL} ${DANGER_COLORS.solid}`}>
           Delete account
-        </Button>
+        </button>
       </div>
 
       <ConfirmDialog

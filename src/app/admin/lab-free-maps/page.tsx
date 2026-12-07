@@ -67,7 +67,7 @@ export default async function FreeMapsLab() {
   // Для блока Discord: настоящие бесплатные карты витрины; нет ни одной —
   // подставная из первой карты, чтобы было что показать.
   const freeMaps = latestFreeMaps(all);
-  const afterPurchaseMaps = freeMaps.length > 0 ? freeMaps : [free, free, free].map((p, i) => ({ ...p, id: `${p.id}-${i}` }));
+  const afterPurchaseMaps = freeMaps.length > 0 ? freeMaps : [free, free, free, free].map((p, i) => ({ ...p, id: `${p.id}-${i}` }));
 
   // CartProvider здесь свой: админка живёт вне группы (site) и не наследует
   // её провайдер, а AddToCartButton без него бросает ошибку и роняет всю
@@ -162,21 +162,13 @@ export default async function FreeMapsLab() {
 
       <Section
         n={10}
-        title="После покупки: блок «заходи в Discord» — выбери вариант"
-        note="Встанет на страницу успешной оплаты, под кнопками Download. Слева — человек не на сервере, справа — уже на сервере (ему не зовём, а говорим «бесплатные твои»)."
+        title="После покупки: блок «заходи в Discord»"
+        note="Выбран 07.12: вариант 1, на всю ширину, до четырёх карт в ряд. Стоит на странице успешной оплаты под заказом. Сверху — не на сервере, снизу — уже на сервере."
       >
-        <div className="space-y-12">
-          {([1, 2, 3] as const).map((v) => (
-            <div key={v}>
-              <p className="mb-3 text-sm font-semibold text-zinc-500">
-                Вариант {v} — {v === 1 ? "карточка с превью трёх карт" : v === 2 ? "одна строка, без карт" : "витрина: две настоящие карточки"}
-              </p>
-              <div className="grid gap-6 lg:grid-cols-2">
-                <Inert><DiscordAfterPurchase variant={v} maps={afterPurchaseMaps} access={NOT_LINKED} /></Inert>
-                <Inert><DiscordAfterPurchase variant={v} maps={afterPurchaseMaps} access={OK} /></Inert>
-              </div>
-            </div>
-          ))}
+        {/* Лаборатория уже страницы оплаты (4xl против 6xl) — растягиваем блок до её ширины, иначе вид не тот. */}
+        <div className="relative left-1/2 w-[min(69rem,calc(100vw-3rem))] -translate-x-1/2 space-y-8">
+          <Inert><DiscordAfterPurchase maps={afterPurchaseMaps} access={NOT_LINKED} /></Inert>
+          <Inert><DiscordAfterPurchase maps={afterPurchaseMaps} access={OK} /></Inert>
         </div>
       </Section>
     </div>
