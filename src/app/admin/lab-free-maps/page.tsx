@@ -10,6 +10,7 @@ import { MapPrice } from "@/components/MapPrice";
 import { DISCORD_INVITE } from "@/lib/site";
 import { DISCORD_SCOPES, type DiscordAccess } from "@/lib/discord-access";
 import { CartProvider } from "@/lib/cart-context";
+import { DiscordAfterPurchase, latestFreeMaps } from "@/components/DiscordAfterPurchase";
 import { EditBanners, LinkedImageEditor, SaveDialogs, StartFrom } from "./LabClient";
 
 // Лаборатория 07.12: все экраны бесплатных карт и правки карты в разных
@@ -63,6 +64,10 @@ export default async function FreeMapsLab() {
   const paid = all.find((p) => p.priceCents > 0) ?? all[0];
   if (!paid) return <p className="p-10">Нет ни одной карты на витрине — показать нечего.</p>;
   const free = { ...paid, price: "Free", priceCents: 0, buyUrl: null, salesCount: 12 };
+  // Для блока Discord: настоящие бесплатные карты витрины; нет ни одной —
+  // подставная из первой карты, чтобы было что показать.
+  const freeMaps = latestFreeMaps(all);
+  const afterPurchaseMaps = freeMaps.length > 0 ? freeMaps : [free, free, free, free].map((p, i) => ({ ...p, id: `${p.id}-${i}` }));
 
   // CartProvider здесь свой: админка живёт вне группы (site) и не наследует
   // её провайдер, а AddToCartButton без него бросает ошибку и роняет всю
@@ -153,6 +158,18 @@ export default async function FreeMapsLab() {
 
       <Section n={9} title="Картинка со ссылкой в редакторе" note="Настоящий редактор. На странице карты такая картинка кликается и ведёт на ссылку.">
         <LinkedImageEditor image={paid.image} discord={DISCORD_INVITE} />
+      </Section>
+
+      <Section
+        n={10}
+        title="После покупки: блок «заходи в Discord»"
+        note="Выбран 07.12: вариант 1, на всю ширину, до четырёх карт в ряд. Стоит на странице успешной оплаты под заказом. Сверху — не на сервере, снизу — уже на сервере."
+      >
+        {/* Лаборатория уже страницы оплаты (4xl против 6xl) — растягиваем блок до её ширины, иначе вид не тот. */}
+        <div className="relative left-1/2 w-[min(69rem,calc(100vw-3rem))] -translate-x-1/2 space-y-8">
+          <Inert><DiscordAfterPurchase maps={afterPurchaseMaps} access={NOT_LINKED} /></Inert>
+          <Inert><DiscordAfterPurchase maps={afterPurchaseMaps} access={OK} /></Inert>
+        </div>
       </Section>
     </div>
     </CartProvider>

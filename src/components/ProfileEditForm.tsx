@@ -6,7 +6,7 @@ import { useRefresh } from "@/lib/useRefresh";
 import Link from "next/link";
 import { UserCircle, Camera, Key, ImageSquare, Crop, Plus, Trash, PencilSimple } from "@phosphor-icons/react";
 import { Unbounded } from "next/font/google";
-import { Button, BUTTON_COLORS } from "@/components/Button";
+import { Button, BUTTON_COLORS, BUTTON_PILL } from "@/components/Button";
 import { createSupabaseBrowser } from "@/lib/supabase-browser";
 import { USERNAME_COOLDOWN_DAYS, type Profile } from "@/lib/profiles";
 import { NameColorPicker } from "@/components/NameColorPicker";
@@ -624,10 +624,10 @@ export function ProfileEditForm({
         </p>
         <Link
           href="/forgot-password"
-          className={`mt-3 inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold transition-colors ${BUTTON_COLORS.secondary}`}
+          className={`mt-3 ${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
         >
-          <Key size={16} weight="bold" />
           Change password
+          <Key size={16} weight="bold" aria-hidden />
         </Link>
       </div>
 

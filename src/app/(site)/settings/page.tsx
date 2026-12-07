@@ -7,6 +7,7 @@ import { readProfile, type Profile } from "@/lib/profiles";
 import { ProfileEditForm } from "@/components/ProfileEditForm";
 import { PageGlow } from "@/components/PageGlow";
 import { DiscordConnect, type DiscordNotice } from "@/components/DiscordConnect";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { DISCORD_SCOPES, getDiscordAccess, type DiscordAccess } from "@/lib/discord-access";
 
 const DISCORD_NOTICES: DiscordNotice[] = ["required", "ok", "not_member", "taken", "cancelled", "check_failed"];
@@ -89,6 +90,11 @@ export default async function SettingsPage({
 
           <div className="mt-10">
             <DiscordConnect access={discord} notice={discordNotice} scopes={DISCORD_SCOPES} />
+          </div>
+
+          {/* Последним: самое опасное действие — в самом низу (07.12). */}
+          <div className="mt-10">
+            <DeleteAccount />
           </div>
 
         </div>
