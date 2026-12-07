@@ -245,6 +245,13 @@ export const RATE_LIMITS = {
    * полная сверка всё равно выровняет таблицу. После подписи.
    */
   "discord-members": { limit: 600, windowSeconds: HOUR },
+
+  /**
+   * Удаление аккаунта самим человеком (07.12). Успешное — одно на жизнь;
+   * пять в час — на случай «ввёл не то слово», «надо войти заново». От
+   * угнанной сессии защищает не лимит, а свежий вход (route.ts).
+   */
+  "account-delete": { limit: 5, windowSeconds: HOUR },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;

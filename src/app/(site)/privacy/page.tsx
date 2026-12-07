@@ -47,7 +47,7 @@ const CONTROLLER = {
   detail: "an individual based in Estonia",
 };
 
-const LAST_UPDATED = "6 December 2026";
+const LAST_UPDATED = "7 December 2026";
 
 
 export const metadata: Metadata = {
@@ -266,7 +266,7 @@ const SECTIONS: Section[] = [
     bullets: [
       {
         term: "Your account",
-        text: "For as long as it exists. Write to us and we delete it, and the profile goes with it.",
+        text: "For as long as it exists. You can delete it yourself at the bottom of Settings (you sign in again first if your last sign-in was more than 10 minutes ago), or write to us. Your profile, reviews, comments, reactions and notifications go with it, and any maps you published leave the marketplace.",
       },
       {
         term: "Orders",
@@ -290,7 +290,7 @@ const SECTIONS: Section[] = [
     id: "your-rights",
     title: "What you can ask us to do",
     paragraphs: [
-      "Under the GDPR you can ask to see the data we hold about you, correct it, delete it, receive a copy in a portable form, or object to a particular use. Write to the address below and we will answer within one month.",
+      "Under the GDPR you can ask to see the data we hold about you, correct it, delete it, receive a copy in a portable form, or object to a particular use. You can delete your account yourself in Settings; for anything else, write to the address below and we will answer within one month.",
       "If you think we have handled your data badly, you can complain to the data protection authority in your country. You may do that whether or not you talk to us first, though we would rather fix it than have you go there.",
     ],
   },
