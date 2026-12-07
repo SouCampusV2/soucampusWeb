@@ -231,6 +231,30 @@ n8n — 300 МБ, бот — 47 МБ (потолок 256 МБ), Traefik — 40 �
 нет `LogClean`, у Traefik выключен журнал запросов. Поэтому «сколько файлов
 проверено» с сервера не узнать — только находки (с 24.11 одна: тестовый EICAR).
 
+### Журнал проверок (07.12, код готов, 🔴 на VPS не выложен)
+
+Решение владельца 07.12: писать каждую проверку, хранить последнюю неделю.
+Сканер пишет одну строку INFO на файл:
+`Scan done: kind=map bytes=1234567 verdict=clean ms=840`. Только тип, размер,
+вердикт и время, без имени файла, ссылки (в ней токен) и IP. Строка пишется и
+при отказе («все слоты заняты» — `verdict=error`). Закреплено тестом
+`ScanServiceTests.everyScanLeavesOneLineWithoutTheUrl`.
+
+Куда: `/app/logs/scanner.log` в томе `scanner-logs`, путь задаёт
+`LOGGING_FILE_NAME` в `docker-compose.yml`. Новый файл каждые сутки
+(`scanner.log.ГГГГ-ММ-ДД.N.gz`), хранятся 7, старше Spring Boot удаляет сам
+(`logging.logback.rollingpolicy.max-history=7`, потолок 200 МБ). Консольный
+журнал Docker ограничен 3 × 10 МБ.
+
+Выложить (на VPS, в папке сканера): `git pull`, затем `docker compose up -d --build scanner`.
+Посчитать за неделю:
+
+```sh
+docker compose exec scanner sh -c 'cat /app/logs/scanner.log; zcat /app/logs/*.gz 2>/dev/null' | grep -c "Scan done"
+```
+
+По вердиктам — то же, но с `| grep -o "verdict=[a-z]*" | sort | uniq -c` вместо `grep -c`.
+
 ### Бюджет памяти
 
 | | |

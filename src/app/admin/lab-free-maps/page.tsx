@@ -9,6 +9,7 @@ import { BUTTON_COLORS } from "@/components/Button";
 import { MapPrice } from "@/components/MapPrice";
 import { DISCORD_INVITE } from "@/lib/site";
 import { DISCORD_SCOPES, type DiscordAccess } from "@/lib/discord-access";
+import { CartProvider } from "@/lib/cart-context";
 import { EditBanners, LinkedImageEditor, SaveDialogs, StartFrom } from "./LabClient";
 
 // Лаборатория 07.12: все экраны бесплатных карт и правки карты в разных
@@ -63,7 +64,11 @@ export default async function FreeMapsLab() {
   if (!paid) return <p className="p-10">Нет ни одной карты на витрине — показать нечего.</p>;
   const free = { ...paid, price: "Free", priceCents: 0, buyUrl: null, salesCount: 12 };
 
+  // CartProvider здесь свой: админка живёт вне группы (site) и не наследует
+  // её провайдер, а AddToCartButton без него бросает ошибку и роняет всю
+  // страницу («This page couldn't load» на проде 07.12).
   return (
+    <CartProvider>
     <div className="mx-auto max-w-4xl pb-32">
       <h1 className="text-3xl font-bold text-zinc-950 dark:text-zinc-50">Lab: free maps and map editing</h1>
       <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
@@ -150,5 +155,6 @@ export default async function FreeMapsLab() {
         <LinkedImageEditor image={paid.image} discord={DISCORD_INVITE} />
       </Section>
     </div>
+    </CartProvider>
   );
 }
