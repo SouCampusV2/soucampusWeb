@@ -6,8 +6,10 @@ import { FreeMapsDiscordNote } from "@/components/FreeMapsDiscordNote";
 import { FreeMapsAccessBanner } from "@/components/FreeMapsAccessBanner";
 import { DiscordConnect } from "@/components/DiscordConnect";
 import { BUTTON_COLORS } from "@/components/Button";
+import { MapPrice } from "@/components/MapPrice";
 import { DISCORD_INVITE } from "@/lib/site";
 import { DISCORD_SCOPES, type DiscordAccess } from "@/lib/discord-access";
+import { CartProvider } from "@/lib/cart-context";
 import { EditBanners, LinkedImageEditor, SaveDialogs, StartFrom } from "./LabClient";
 
 // Лаборатория 07.12: все экраны бесплатных карт и правки карты в разных
@@ -26,7 +28,7 @@ const LEFT: DiscordAccess = { ...someone, linked: true, inGuild: false };
 const UNCHECKED: DiscordAccess = { ...someone, linked: true, inGuild: null };
 const OK: DiscordAccess = { ...someone, linked: true, inGuild: true };
 
-function Section({ n, title, note, children }: { n: number; title: string; note?: string; children: React.ReactNode }) {
+function Section({ n, title, note, children }: { n: number | string; title: string; note?: string; children: React.ReactNode }) {
   return (
     <section id={`s${n}`} className="mt-14">
       <h2 className="text-xl font-bold text-zinc-950 dark:text-zinc-50">
@@ -62,7 +64,11 @@ export default async function FreeMapsLab() {
   if (!paid) return <p className="p-10">Нет ни одной карты на витрине — показать нечего.</p>;
   const free = { ...paid, price: "Free", priceCents: 0, buyUrl: null, salesCount: 12 };
 
+  // CartProvider здесь свой: админка живёт вне группы (site) и не наследует
+  // её провайдер, а AddToCartButton без него бросает ошибку и роняет всю
+  // страницу («This page couldn't load» на проде 07.12).
   return (
+    <CartProvider>
     <div className="mx-auto max-w-4xl pb-32">
       <h1 className="text-3xl font-bold text-zinc-950 dark:text-zinc-50">Lab: free maps and map editing</h1>
       <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
@@ -79,13 +85,25 @@ export default async function FreeMapsLab() {
       <Section n={2} title="Страница бесплатной карты: блок покупки" note="Подсказка про Discord видна всем, до нажатия.">
         <Inert>
           <div className="max-w-sm rounded-3xl border border-orange-200/70 bg-gradient-to-b from-orange-50 to-[#fbfbff] p-6 dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950">
-            <span className="inline-block rounded-full bg-lime-100 px-3 py-1 text-xs font-semibold text-lime-800 dark:bg-lime-950 dark:text-lime-300">Free map</span>
-            <p className="mt-3 text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">Free</p>
+            <MapPrice priceCents={0} price="Free" buyUrl={null} className="text-4xl" />
             <div className="mt-6">
               <AddToCartButton productId={free.id} product={{ slug: free.slug, title: free.title, price: "Free", priceCents: 0, image: free.image }} />
             </div>
           </div>
         </Inert>
+      </Section>
+
+      <Section n="2б" title="Цена на странице карты: платная и BuiltByBit" note="Бесплатная — в секции 2.">
+        <div className="flex gap-6">
+          {[
+            { priceCents: paid.priceCents || 1500, price: paid.priceCents ? paid.price : "€15.00", buyUrl: null },
+            { priceCents: 0, price: "€0.00", buyUrl: "https://builtbybit.com/resources/x" },
+          ].map((v, i) => (
+            <div key={i} className="w-64 rounded-3xl border border-orange-200/70 bg-gradient-to-b from-orange-50 to-[#fbfbff] p-6 dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950">
+              <MapPrice {...v} className="text-4xl" />
+            </div>
+          ))}
+        </div>
       </Section>
 
       <Section n={3} title="Корзина с бесплатной картой">
@@ -137,5 +155,6 @@ export default async function FreeMapsLab() {
         <LinkedImageEditor image={paid.image} discord={DISCORD_INVITE} />
       </Section>
     </div>
+    </CartProvider>
   );
 }
