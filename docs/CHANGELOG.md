@@ -4,8 +4,11 @@
 
 ## 2026-12-21 (вечер) — PostHog: воронка покупки без cookies
 
-Только в `dev`. Без `NEXT_PUBLIC_POSTHOG_KEY` ничего не делает
-(`OWNER-TASKS.md` п. 18).
+На проде: мёрж `67d22da` (CI и Vercel зелёные), события в PostHog с
+preview пришли (checkout_started, purchase_completed, review_posted,
+Identify). ⚠️ Через минуту после мёржа curl поймал петлю: `/about/` →
+`/about/` бесконечно — `nextUrl.clone()` возвращал косую черту обратно.
+Исправлено сборкой адреса из строки (`e79b58a`), на проде проверено.
 
 - **Без cookies и localStorage** (`persistence: "memory"`): иначе решение
   «cookie-баннер не делаем» перестало бы быть правдой. Цена — номер
@@ -36,7 +39,8 @@
 
 ## 2026-12-21 — карты в поиске (разметка Product), просьба об отзыве после покупки
 
-Только в `dev`, ждёт проверки владельцем на preview. Миграций нет.
+На проде с 21.12 (мёрж `67d22da`); проверено curl'ом: Product, Offer,
+AggregateRating, BreadcrumbList, заголовок «… — Minecraft Map». Миграций нет.
 
 - **Разметка `Product` на странице карты** (`lib/json-ld.ts` →
   `buildProductJsonLd`, тесты в `json-ld.test.ts`). Название, картинки,
