@@ -847,7 +847,7 @@ async function main() {
               body: "buyer writing straight into the table",
             });
             check(
-              "даже КУПИВШИЙ не пишет комментарий из браузера (только через /api/comments)",
+              "даже КУПИВШИЙ не пишет комментарий из браузера (комментариев на сайте нет с 22.12)",
               buyerComment.error !== null,
               buyerComment.error === null
                 ? "комментарий создался — политика insert own comment if bought вернулась"
@@ -1043,107 +1043,46 @@ async function main() {
     }
 
     // -------------------------------------------------------
-    // Текст удалённого комментария (20260922120000 + 20260922130000).
+    // Старые комментарии (20260922130000 + 20261222120000).
     //
-    // Два свойства, и оба обязательны. «Удалённый текст не виден» без
-    // «живой текст виден» проходил бы и у представления, которое прячет
-    // всё подряд, — то есть у сломанной ленты.
+    // С 22.12 комментариев на сайте нет, и читать их снаружи незачем
+    // никому. Строка заводится служебным ключом нарочно: пустой ответ
+    // при пустой таблице не доказал бы ничего.
     // -------------------------------------------------------
-    console.log("\nТекст удалённого комментария");
+    console.log("\nСтарые комментарии закрыты");
 
     const feedProduct = productIds[0];
     if (!feedProduct) {
       skip(
-        "текст удалённого комментария не отдаётся",
+        "старые комментарии не читаются",
         "временная карта не завелась выше — комментарий повесить не на что"
       );
     } else {
-      const secret = `guard-removed-${suffix}`;
-      const visible = `guard-live-${suffix}`;
-      const removed = await asServer
+      const text = `guard-comment-${suffix}`;
+      const made = await asServer
         .from("product_comments")
-        .insert({
-          product_id: feedProduct,
-          user_id: userId,
-          body: secret,
-          deleted_by: "moderator",
-          deleted_at: new Date().toISOString(),
-        })
+        .insert({ product_id: feedProduct, user_id: userId, body: text })
         .select("id")
         .single();
-      const live = await asServer
-        .from("product_comments")
-        .insert({ product_id: feedProduct, user_id: userId, body: visible })
-        .select("id")
-        .single();
-
-      if (removed.error || live.error) {
+      if (made.error) {
         skip(
-          "текст удалённого комментария не отдаётся",
-          `служебный ключ не завёл комментарии: ${removed.error?.message ?? live.error?.message}`
+          "старые комментарии не читаются",
+          `служебный ключ не завёл комментарий: ${made.error.message}`
         );
       } else {
-        const viaView = await asAnon
-          .from("public_comments")
-          .select("id, body")
-          .in("id", [removed.data.id, live.data.id]);
-        const byId = new Map((viaView.data ?? []).map((r) => [r.id, r.body]));
-
-        check(
-          "public_comments отдаёт живой текст",
-          byId.get(live.data.id) === visible,
-          viaView.error
-            ? `представление не читается: ${viaView.error.message} — 20260922120000 не прогнана?`
-            : "живой комментарий пришёл без текста — лента сломана"
-        );
-        check(
-          "public_comments не отдаёт текст удалённого",
-          byId.has(removed.data.id) && byId.get(removed.data.id) === "",
-          byId.get(removed.data.id) === secret
-            ? "текст удалённого пришёл — case в представлении не работает"
-            : "удалённого комментария нет в ленте — на его месте не нарисовать «removed»"
-        );
-
-        // ⚠️ Прямое чтение таблицы закрывает ВТОРАЯ миграция, после
-        // деплоя. Пока она не прогнана, эта проверка падает — и так и
-        // должно быть: дверь в этот момент действительно открыта.
-        const direct = await asAnon
-          .from("product_comments")
-          .select("body")
-          .eq("id", removed.data.id);
-        const leaked = (direct.data ?? []).some((r) => r.body === secret);
-        check(
-          "таблицу product_comments аноним не читает",
-          !leaked,
-          leaked ? "текст удалённого читается напрямую — 20260922130000 не прогнана" : ""
-        );
-
-        // ⚠️ Без читаемого представления эта проверка зелёная ВСЕГДА:
-        // отказ пришёл бы оттого, что представления нет, а не оттого,
-        // что в него нельзя писать. «Отказ по двум причинам не
-        // доказывает ни одну» (21.09) — поэтому skip.
-        if (viaView.error) {
-          skip(
-            "через public_comments комментарий не «воскресить»",
-            "представление не читается — проверять запись в него бессмысленно"
-          );
-        } else {
-          await asUser
-            .from("public_comments")
-            .update({ deleted_by: null })
-            .eq("id", removed.data.id);
-          const stillRemoved = await asServer
-            .from("product_comments")
-            .select("deleted_by")
-            .eq("id", removed.data.id)
-            .maybeSingle();
-          check(
-            "через public_comments комментарий не «воскресить»",
-            stillRemoved.data?.deleted_by === "moderator",
-            stillRemoved.data?.deleted_by === "moderator"
-              ? ""
-              : "метка удаления снята через представление — revoke all не прогнан"
-          );
+        for (const [who, db] of [["аноним", asAnon], ["вошедший", asUser]]) {
+          for (const [name, migration] of [
+            ["public_comments", "20261222120000"],
+            ["product_comments", "20260922130000"],
+          ]) {
+            const read = await db.from(name).select("body").eq("id", made.data.id);
+            const leaked = (read.data ?? []).some((r) => r.body === text);
+            check(
+              `${who} не читает ${name}`,
+              !leaked,
+              leaked ? `текст комментария пришёл — ${migration} не прогнана` : ""
+            );
+          }
         }
       }
     }
