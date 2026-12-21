@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Star } from "@phosphor-icons/react";
+import { ZoomImage } from "@/components/ZoomImage";
 import { Button, BUTTON_COLORS, BUTTON_PILL, DANGER_COLORS, TOGGLE_PILL_COLORS } from "@/components/Button";
 import { TextField } from "@/components/MapFormParts";
 import { LocalTime } from "@/components/LocalTime";
@@ -78,9 +79,8 @@ function DraftItem({ item }: { item: Extract<InboxItem, { kind: "portfolio_draft
     <>
       {item.imageUrls.length > 0 ? (
         <div className="mt-3 flex gap-2 overflow-x-auto">
-          {item.imageUrls.map((url) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={url} src={url} alt="" className="h-20 w-32 shrink-0 rounded-xl object-cover" />
+          {item.imageUrls.map((url, i) => (
+            <ZoomImage key={url} images={item.imageUrls} index={i} title="Build photo" className="h-20 w-32 rounded-xl" />
           ))}
         </div>
       ) : (

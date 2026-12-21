@@ -40,7 +40,7 @@ export default async function CreatorMapSubmittedPage({
         approved, and you&apos;ll get a notification either way.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Button href="/resources">Your resources</Button>
+        <Button href="/resources">Resources</Button>
         <Button href="/marketplace" variant="secondary">
           Marketplace
         </Button>

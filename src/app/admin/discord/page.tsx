@@ -8,6 +8,7 @@ import { SITE_URL } from "@/lib/site";
 import { LocalTime } from "@/components/LocalTime";
 import { BUTTON_COLORS, BUTTON_PILL, TOGGLE_PILL_COLORS } from "@/components/Button";
 import { DiscordInbox } from "@/components/DiscordInbox";
+import { ZoomImage } from "@/components/ZoomImage";
 import { DiscordPostEditor } from "@/components/DiscordPostEditor";
 import { rowToInboxItem, type InboxRow } from "@/lib/discord-inbox";
 import {
@@ -231,13 +232,17 @@ export default async function AdminDiscordPage({
         </p>
         <ul className="grid gap-2 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
-            <li key={project.slug}>
+            // Картинка — рядом со ссылкой, а не внутри: нажатие на неё
+            // открывает фото, нажатие на название — новый пост.
+            <li
+              key={project.slug}
+              className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-zinc-950/[0.04] dark:hover:bg-zinc-50/[0.05]"
+            >
+              <ZoomImage images={[project.image]} title={project.title} className="h-10 w-14 rounded-lg" />
               <Link
                 href={`/admin/discord?tab=showcase&from=${encodeURIComponent(project.slug)}`}
-                className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-zinc-950/[0.04] dark:hover:bg-zinc-50/[0.05]"
+                className="flex min-w-0 flex-1 items-center self-stretch"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={project.image} alt="" className="h-10 w-14 shrink-0 rounded-lg object-cover" />
                 <span className="truncate text-sm font-medium text-zinc-950 dark:text-zinc-50">
                   {project.title}
                 </span>
@@ -266,13 +271,15 @@ export default async function AdminDiscordPage({
         ) : (
           <ul className="grid gap-2 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((product) => (
-              <li key={product.slug}>
+              <li
+                key={product.slug}
+                className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-zinc-950/[0.04] dark:hover:bg-zinc-50/[0.05]"
+              >
+                <ZoomImage images={[product.image]} title={product.title} className="h-10 w-14 rounded-lg" />
                 <Link
                   href={`/admin/discord?tab=showcase&product=${encodeURIComponent(product.slug)}`}
-                  className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-zinc-950/[0.04] dark:hover:bg-zinc-50/[0.05]"
+                  className="flex min-w-0 flex-1 items-center gap-3 self-stretch"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={product.image} alt="" className="h-10 w-14 shrink-0 rounded-lg object-cover" />
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-950 dark:text-zinc-50">
                     {product.title}
                   </span>

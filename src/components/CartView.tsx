@@ -62,7 +62,7 @@ const RECEIPT_EDGE = `polygon(0 0,100% 0,100% calc(100% - 10px),${Array.from(
 const FACTS = [
   {
     Icon: Lightning,
-    text: "Instant access: your maps appear in My purchases right after payment.",
+    text: "Instant access: your maps appear in Purchases right after payment.",
   },
   { Icon: FileZip, text: "Downloads are .zip files, ready to drop into your saves folder." },
   { Icon: ShieldCheck, text: "Payment is handled by Stripe. Your card details never reach us." },

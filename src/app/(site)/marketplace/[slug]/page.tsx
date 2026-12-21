@@ -438,7 +438,7 @@ export default async function ProductPage({
                   ]
                 : [
                     { text: "Instant .zip download", Icon: DownloadSimple },
-                    { text: "Stays in My purchases", Icon: Archive },
+                    { text: "Stays in Purchases", Icon: Archive },
                     { text: "Checked for viruses on upload", Icon: ShieldCheck },
                   ]
               ).map(({ text, Icon }) => (

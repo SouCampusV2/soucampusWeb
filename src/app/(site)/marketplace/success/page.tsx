@@ -249,7 +249,7 @@ export default async function SuccessPage({
           <span className="font-medium text-zinc-950 dark:text-zinc-50">
             {order.customerEmail}
           </span>
-          . Your downloads are below, and they stay in My purchases
+          . Your downloads are below, and they stay in Purchases
           whenever you&apos;re signed in.
         </p>
 

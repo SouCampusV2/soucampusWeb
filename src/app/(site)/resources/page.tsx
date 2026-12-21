@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Unbounded } from "next/font/google";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { getCurrentUser } from "@/lib/current-user";
@@ -9,7 +8,7 @@ import { getOwnProducts, type OwnProduct } from "@/lib/moderation";
 import { getCreatorSales, type MapSales } from "@/lib/creator-sales";
 import { formatMoney } from "@/lib/purchase-email";
 import { LocalTime } from "@/components/LocalTime";
-import { PageGlow } from "@/components/PageGlow";
+import { AccountPage } from "@/components/AccountPage";
 import { Button } from "@/components/Button";
 import { ResourceList } from "@/components/ResourceList";
 import { ResourcesTabs } from "@/components/ResourcesTabs";
@@ -21,10 +20,8 @@ import {
 } from "@/lib/creator-applications";
 import { CREATOR_SIGNUPS_OPEN } from "@/lib/flags";
 
-const displayFont = Unbounded({ weight: "800", subsets: ["latin"] });
-
 export const metadata: Metadata = {
-  title: "Your resources",
+  title: "Resources",
   robots: { index: false },
 };
 
@@ -88,89 +85,75 @@ export default async function ResourcesPage({
   const sales = await getCreatorSales(products.map((p) => p.id));
 
   return (
-    <main className="relative w-full overflow-x-clip px-6">
-      <PageGlow color="rgba(249,115,22,0.28)" />
-      <section className="relative pb-28 pt-10 sm:pt-20">
-        <div className="mx-auto max-w-3xl">
-          {/* Заголовок по центру — как у My purchases и Settings (24.11,
-              владелец: три страницы одного меню выравнивались по-разному).
-              Кнопки — строкой под ним, тоже по центру. */}
-          <h1
-            className={`${displayFont.className} text-center text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl`}
-          >
-            Your resources
-          </h1>
-
-          {/* Три состояния, и порядок проверок важен. Ещё не креатор —
-              показываем заявку, а не «добавь первую карту»: кнопка вела
-              бы на форму, с которой его развернёт гейт. Дальше обычное
-              пустое состояние и, наконец, список. */}
-          {/* Пауза после тяжёлого отказа — над списком и во всю ширину:
-              это первое, что человек должен прочитать, зайдя сюда за
-              «добавить карту». Правку уже отправленных карт она не
-              трогает, и об этом сказано прямо — иначе он решит, что
-              исправлять отклонённое тоже нельзя, и просто уйдёт. */}
-          {blockedUntil && (
-            <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 dark:border-red-900 dark:bg-red-950/40">
-              <p className="text-sm font-semibold text-red-800 dark:text-red-200">
-                New submissions are paused until{" "}
-                {blockedUntil.toLocaleDateString("en-GB", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}
-              </p>
-              <p className="mt-1 text-sm text-red-700 dark:text-red-300">
-                This came from a rejected submission, the reason is on the
-                map below. You can still edit and resubmit the maps you have
-                already uploaded.
-              </p>
-            </div>
-          )}
-
-          {!creator ? (
-            <CreatorStatusCard application={application} />
-          ) : products.length === 0 ? (
-            // Пустое состояние — это не «пусто», а «начни»: крупный
-            // призыв с объяснением, что будет дальше.
-            <div className="mt-10 rounded-3xl border border-dashed border-zinc-300 bg-[#fbfbff] p-12 text-center dark:border-zinc-700 dark:bg-zinc-950">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-950">
-                <Plus size={24} weight="bold" className="text-orange-600 dark:text-orange-400" />
-              </div>
-              <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                No maps yet
-              </h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-600 dark:text-zinc-400">
-                Upload your first map: screenshots, description and the file
-                itself. It goes live on the marketplace once it&apos;s reviewed.
-              </p>
-              <div className="mt-6 flex justify-center">
-                <Button href="/resources/new" size="md">
-                  Add your first map
-                </Button>
-              </div>
-            </div>
-          ) : (
-            // Панель вокруг карт (04.12, лаборатория: группы — вариант 4,
-            // белая панель с тенью без обводки и серый поиск — вариант 2).
-            // Две вкладки: карты — простым списком без цифр, продажи —
-            // отдельно, место под графики на потом.
-            <ResourcesTabs
-              initial={tab}
-              resources={
-                <ResourceList
-                  products={products}
-                  canAdd={!blockedUntil}
-                  listClassName="bg-white/70 dark:bg-zinc-950/40"
-                  inputClassName="bg-white/80 dark:bg-zinc-950/50"
-                />
-              }
-              analytics={<SalesPanel products={products} sales={sales} />}
-            />
-          )}
+    <AccountPage title="Resources">
+      {/* Три состояния, и порядок проверок важен. Ещё не креатор —
+          показываем заявку, а не «добавь первую карту»: кнопка вела
+          бы на форму, с которой его развернёт гейт. Дальше обычное
+          пустое состояние и, наконец, список. */}
+      {/* Пауза после тяжёлого отказа — над списком и во всю ширину:
+          это первое, что человек должен прочитать, зайдя сюда за
+          «добавить карту». Правку уже отправленных карт она не
+          трогает, и об этом сказано прямо — иначе он решит, что
+          исправлять отклонённое тоже нельзя, и просто уйдёт. */}
+      {blockedUntil && (
+        <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 dark:border-red-900 dark:bg-red-950/40">
+          <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+            New submissions are paused until{" "}
+            {blockedUntil.toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+          </p>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+            This came from a rejected submission, the reason is on the
+            map below. You can still edit and resubmit the maps you have
+            already uploaded.
+          </p>
         </div>
-      </section>
-    </main>
+      )}
+
+      {!creator ? (
+        <CreatorStatusCard application={application} />
+      ) : products.length === 0 ? (
+        // Пустое состояние — это не «пусто», а «начни»: крупный
+        // призыв с объяснением, что будет дальше.
+        <div className="mt-10 rounded-3xl border border-dashed border-zinc-300 bg-[#fbfbff] p-12 text-center dark:border-zinc-700 dark:bg-zinc-950">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-950">
+            <Plus size={24} weight="bold" className="text-orange-600 dark:text-orange-400" />
+          </div>
+          <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+            No maps yet
+          </h2>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-zinc-600 dark:text-zinc-400">
+            Upload your first map: screenshots, description and the file
+            itself. It goes live on the marketplace once it&apos;s reviewed.
+          </p>
+          <div className="mt-6 flex justify-center">
+            <Button href="/resources/new" size="md">
+              Add your first map
+            </Button>
+          </div>
+        </div>
+      ) : (
+        // Панель вокруг карт (04.12, лаборатория: группы — вариант 4,
+        // белая панель с тенью без обводки и серый поиск — вариант 2).
+        // Две вкладки: карты — простым списком без цифр, продажи —
+        // отдельно, место под графики на потом.
+        <ResourcesTabs
+          initial={tab}
+          resources={
+            <ResourceList
+              products={products}
+              canAdd={!blockedUntil}
+              listClassName="bg-white/70 dark:bg-zinc-950/40"
+              inputClassName="bg-white/80 dark:bg-zinc-950/50"
+            />
+          }
+          analytics={<SalesPanel products={products} sales={sales} />}
+        />
+      )}
+    </AccountPage>
   );
 }
 

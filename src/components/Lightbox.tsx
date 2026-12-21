@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { ArrowCircle } from "@/components/ArrowCircle";
 
@@ -77,7 +78,11 @@ export function Lightbox({
   const many = images.length > 1;
   const arrowColor = "bg-zinc-950/55 hover:bg-zinc-950/80 text-white backdrop-blur-sm";
 
-  return (
+  // Портал в body (22.12): `fixed` считается от окна, только пока ни у кого
+  // выше нет transform. Строки списка портфолио его имеют (Motion Reorder),
+  // и разворот открывался бы размером со строку. На сервере сюда не доходит:
+  // index там всегда null.
+  return createPortal(
     // Клик по фону закрывает — привычнее, чем целиться в крестик. Клик по
     // самому кадру внутрь не проваливается (stopPropagation), иначе
     // разворот схлопывался бы от попытки рассмотреть картинку.
@@ -141,6 +146,7 @@ export function Lightbox({
         {index + 1} / {images.length}
         {markCover && index === 0 && " · cover"}
       </span>
-    </div>
+    </div>,
+    document.body
   );
 }

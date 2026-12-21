@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ZoomImage } from "@/components/ZoomImage";
 import { hexColor, knownRoleName, postText, type ShowcasePost } from "@/lib/discord-showcase";
 
 // Превью поста «как в Discord» для /admin/discord — стиль «сообщение»
@@ -123,8 +124,10 @@ export default function DiscordPreview({
           {images.length > 0 && (
             <div className={`mt-2 grid max-w-[550px] gap-1 ${images.length > 1 ? "grid-cols-2" : ""}`}>
               {images.map((src, i) => (
-                // eslint-disable-next-line @next/next/no-img-element -- внешняя картинка как есть
-                <img key={i} src={src} alt="" className="max-h-[340px] w-full rounded-lg object-cover" />
+                <ZoomImage key={i} images={images} index={i} title="Post picture" className="w-full rounded-lg">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- внешняя картинка как есть */}
+                  <img src={src} alt="" className="max-h-[340px] w-full object-cover" />
+                </ZoomImage>
               ))}
             </div>
           )}

@@ -23,7 +23,7 @@ import { DISCORD_INVITE, SUPPORT_EMAIL } from "@/lib/site";
 // калькулятор, хуже отсутствующей: человек ей поверит.
 
 /** Дата последней правки статей вики — показывается под вкладками. Правишь статью — меняй. */
-export const WIKI_UPDATED = "17 November 2026";
+export const WIKI_UPDATED = "22 December 2026";
 
 /** Раздел оглавления. Порядок здесь = порядок на странице. */
 export const WIKI_SECTIONS = [
@@ -92,7 +92,7 @@ export const WIKI_ARTICLES: WikiArticle[] = [
           {
             kind: "steps",
             items: [
-              "Download the .zip from My purchases and unpack it. You should end up with a folder containing a level.dat file. That folder is the world.",
+              "Download the .zip from Purchases and unpack it. You should end up with a folder containing a level.dat file. That folder is the world.",
               "Open your saves folder. On Windows press Win+R and enter %appdata%/.minecraft/saves; on macOS use Finder → Go → Go to Folder → ~/Library/Application Support/minecraft/saves; on Linux it is ~/.minecraft/saves.",
               "Move the world folder into saves. Keep it as one folder: if level.dat ends up sitting directly in saves, you unpacked one level too deep.",
               "Start Minecraft on the version the map was made for and open Singleplayer. The world is in the list under its own name.",
@@ -521,7 +521,7 @@ export const WIKI_ARTICLES: WikiArticle[] = [
     title: "Purchases and downloads",
     section: "account",
     summary:
-      "Everything you buy stays in My purchases, and you can download it again whenever you need.",
+      "Everything you buy stays in Purchases, and you can download it again whenever you need.",
     // Сверено с кодом 2026-11-14: покупка только с аккаунтом (checkout
     // отвечает 401 без входа, гостевые заказы привязаны миграцией
     // orders_account_only); доступ снимают полный возврат и спор по оплате
@@ -533,7 +533,7 @@ export const WIKI_ARTICLES: WikiArticle[] = [
         blocks: [
           {
             kind: "text",
-            text: "You buy maps from your account, and each one stays in My purchases from then on. Download it as many times as you need, on as many machines as you like.",
+            text: "You buy maps from your account, and each one stays in Purchases from then on. Download it as many times as you need, on as many machines as you like.",
           },
           {
             kind: "list",
@@ -544,7 +544,7 @@ export const WIKI_ARTICLES: WikiArticle[] = [
           },
           {
             kind: "note",
-            text: `Access ends in two cases. A payment that is refunded in full or disputed with your bank removes the map from My purchases. And if a file ever has to be withdrawn for safety or legal reasons, My purchases says so in place of the download button; write to ${SUPPORT_EMAIL} and we will sort it out.`,
+            text: `Access ends in two cases. A payment that is refunded in full or disputed with your bank removes the map from Purchases. And if a file ever has to be withdrawn for safety or legal reasons, Purchases says so in place of the download button; write to ${SUPPORT_EMAIL} and we will sort it out.`,
           },
         ],
       },
@@ -810,7 +810,7 @@ export const WIKI_ARTICLES: WikiArticle[] = [
             kind: "steps",
             items: [
               "Match the version first. It costs a minute and explains most of these.",
-              "Download the file again from My purchases and unpack the fresh copy, in case the first one was cut short.",
+              "Download the file again from Purchases and unpack the fresh copy, in case the first one was cut short.",
               "Try the level.dat_old trick if the game names that file in its error.",
               "Send us the error text and the map name if none of it helps. A message with the actual error in it gets a real answer straight away; a message saying it does not work needs three rounds of questions first.",
             ],

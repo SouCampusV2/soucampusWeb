@@ -650,14 +650,14 @@ function AccountMenu({
               /resources напрямую. При разморозке пункт возвращается. */}
           {CREATOR_SIGNUPS_OPEN && (
             <Link href="/resources" className={MENU_ITEM}>
-              Your resources
+              Resources
               <Package size={18} aria-hidden className={MENU_ICON} />
             </Link>
           )}
           {/* Покупки — отдельным пунктом (просьба владельца 2026-07-27):
               раньше они прятались за Settings, хотя это разные вещи. */}
           <Link href="/purchases" className={MENU_ITEM}>
-            My purchases
+            Purchases
             <ShoppingBag size={18} aria-hidden className={MENU_ICON} />
           </Link>
           <button
@@ -724,12 +724,12 @@ function AccountLinks({
           </Link>
           {CREATOR_SIGNUPS_OPEN && (
             <Link href="/resources" onClick={onNavigate} className={MOBILE_ITEM}>
-              Your resources
+              Resources
               <Package size={18} aria-hidden className={MENU_ICON} />
             </Link>
           )}
           <Link href="/purchases" onClick={onNavigate} className={MOBILE_ITEM}>
-            My purchases
+            Purchases
             <ShoppingBag size={18} aria-hidden className={MENU_ICON} />
           </Link>
           {/* handleLogout сам закрывает меню — своего onNavigate здесь не

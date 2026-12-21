@@ -22,7 +22,7 @@ import { LocalTime } from "@/components/LocalTime";
 export const dynamic = "force-dynamic";
 
 const SOURCE_LABEL = {
-  purchases: "My purchases",
+  purchases: "Purchases",
   success: "After checkout",
 } as const;
 

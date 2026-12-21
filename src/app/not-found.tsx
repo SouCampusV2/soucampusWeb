@@ -74,7 +74,7 @@ export default function NotFound() {
             href="/purchases"
             className="font-medium text-zinc-950 underline underline-offset-4 hover:text-orange-500 dark:text-zinc-50 dark:hover:text-orange-400"
           >
-            My purchases
+            Purchases
           </Link>
           .
         </p>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Plus, X } from "@phosphor-icons/react";
+import { ZoomImage } from "@/components/ZoomImage";
 import { Button, DANGER_COLORS, TOGGLE_PILL_COLORS } from "@/components/Button";
 import { TextField } from "@/components/MapFormParts";
 import DiscordPreview from "@/components/DiscordPreview";
@@ -366,8 +367,7 @@ export function DiscordPostEditor({
             <ul className="mb-3 space-y-2">
               {post.imageUrls.map((url, index) => (
                 <li key={url} className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="h-12 w-20 shrink-0 rounded-lg object-cover" />
+                  <ZoomImage images={post.imageUrls} index={index} title="Post picture" className="h-12 w-20 rounded-lg" />
                   <span className="min-w-0 flex-1 truncate text-xs text-zinc-500 dark:text-zinc-400">{url}</span>
                   <RowControls
                     onUp={() => set("imageUrls", move(post.imageUrls, index, -1))}

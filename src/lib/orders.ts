@@ -8,6 +8,9 @@ import {
   PRODUCT_FILES_BUCKET,
   FRESH_PURCHASE_MS,
   isFreshPurchase,
+  PURCHASE_VIEW_FIELDS,
+  purchaseView,
+  type PurchaseViewRow,
 } from "@/lib/orders-shape";
 
 // ⚠️ ЭТИ ТРИ ПЕРЕЕХАЛИ В orders-shape.ts, ЗДЕСЬ ОСТАЛСЯ РЕ-ЭКСПОРТ.
@@ -562,7 +565,10 @@ export async function getPaidOrder(sessionId: string): Promise<PaidOrder | null>
 export type PurchasedItem = {
   productId: string;
   title: string;
+  /** Страница карты; null — её нет на витрине, ссылка вела бы в 404. */
   slug: string | null;
+  /** Обложка; null — показывать нельзя, см. purchaseView. */
+  image: string | null;
   filePath: string | null;
   /**
    * Файл заблокирован админом (products.file_blocked). Отдельно от
@@ -604,7 +610,7 @@ export type PurchasedItem = {
 export async function getPurchasesForUser(userId: string): Promise<PurchasedItem[]> {
   const db = getSupabaseAdmin();
   const select =
-    `created_at, order_items(product_id, title, price_cents, products(slug, ${DELIVERY_FIELDS}))`;
+    `created_at, order_items(product_id, title, price_cents, products(${PURCHASE_VIEW_FIELDS}, ${DELIVERY_FIELDS}))`;
 
   const byUser = await db
     .from("orders")
@@ -622,8 +628,8 @@ export async function getPurchasesForUser(userId: string): Promise<PurchasedItem
           title: string;
           price_cents: number | null;
           products:
-            | ({ slug: string | null } & DeliveryRow)
-            | ({ slug: string | null } & DeliveryRow)[]
+            | (PurchaseViewRow & DeliveryRow)
+            | (PurchaseViewRow & DeliveryRow)[]
             | null;
         }[]
       | null;
@@ -654,7 +660,7 @@ export async function getPurchasesForUser(userId: string): Promise<PurchasedItem
       byProduct.set(item.product_id, {
         productId: item.product_id,
         title: item.title,
-        slug: product?.slug ?? null,
+        ...purchaseView(product),
         filePath: deliverablePath(product),
         fileBlocked: Boolean(product?.file_blocked),
         purchasedAt: order.created_at,

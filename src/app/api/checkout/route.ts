@@ -228,7 +228,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: "already owned",
-          message: `You already own “${product.title}”. It's in My purchases. Remove it from the order.`,
+          message: `You already own “${product.title}”. It's in Purchases. Remove it from the order.`,
         },
         { status: 409 }
       );

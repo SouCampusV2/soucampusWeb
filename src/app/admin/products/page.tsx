@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Package, Plus } from "@phosphor-icons/react/dist/ssr";
 import { getCatalog, summarize, type CatalogRow } from "@/lib/catalog";
+import { ZoomImage } from "@/components/ZoomImage";
 import { CatalogActions } from "@/components/CatalogActions";
 import { FileBlockControl } from "@/components/FileBlockControl";
 import { CatalogFilterBar } from "@/components/CatalogFilterBar";
@@ -140,12 +141,7 @@ function CatalogRowItem({
   return (
     <li className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
       <div className="flex flex-wrap items-start gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={product.image}
-          alt=""
-          className="h-16 w-28 shrink-0 rounded-xl object-cover"
-        />
+        <ZoomImage images={[product.image]} title={product.title} className="h-16 w-28 rounded-xl" />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
