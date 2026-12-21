@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import type { User } from "@supabase/supabase-js";
 import { Unbounded } from "next/font/google";
 import {
@@ -399,7 +400,7 @@ export function Navbar() {
             сосед в потоке: иначе раскрытие сдвигало бы всю страницу. */}
         <AnimatePresence>
           {open && (
-            <motion.div
+            <m.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
@@ -423,7 +424,7 @@ export function Navbar() {
                 onLogout={handleLogout}
                 onNavigate={() => setOpen(false)}
               />
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </header>
@@ -760,18 +761,18 @@ function AccountLinks({
 function HamburgerIcon({ open }: { open: boolean }) {
   return (
     <>
-      <motion.span
+      <m.span
         // y = 8: полоска 2px + зазор gap-1.5 (6px) — ровно до средней.
         // Было 6, крайние пересекались не в одной точке, и крестик выходил
         // кривым (владелец 24.11).
         animate={{ rotate: open ? 45 : 0, y: open ? 8 : 0 }}
         className="h-0.5 w-6 bg-zinc-900 dark:bg-zinc-100"
       />
-      <motion.span
+      <m.span
         animate={{ opacity: open ? 0 : 1 }}
         className="h-0.5 w-6 bg-zinc-900 dark:bg-zinc-100"
       />
-      <motion.span
+      <m.span
         animate={{ rotate: open ? -45 : 0, y: open ? -8 : 0 }}
         className="h-0.5 w-6 bg-zinc-900 dark:bg-zinc-100"
       />

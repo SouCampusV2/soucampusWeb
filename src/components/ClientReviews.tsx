@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import { ReviewAvatar } from "@/components/ReviewAvatar";
 import { TRUSTPILOT_URL } from "@/lib/site";
 import { Button, TERTIARY_COLORS, TERTIARY_UNDERLINE } from "@/components/Button";
@@ -126,14 +126,14 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
             правая стрелка уходит за край. Ряд здесь устроен ровно так же,
             значит и лечится одинаково. */}
         <div className="flex items-end justify-between gap-6">
-          <motion.h2
+          <m.h2
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             className="min-w-0 text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl"
           >
             Hear from clients working with me
-          </motion.h2>
+          </m.h2>
 
           <div className="flex shrink-0 gap-3">
             <ArrowButton
@@ -164,7 +164,7 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
           заголовка тот же. */}
       <div data-draggable className="mt-10 overflow-hidden py-2">
         <div className="mx-auto max-w-6xl px-6">
-          <motion.div
+          <m.div
             ref={trackRef}
             className="flex cursor-grab gap-6 active:cursor-grabbing"
             drag="x"
@@ -220,7 +220,7 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
                 </div>
               </blockquote>
             ))}
-          </motion.div>
+          </m.div>
         </div>
       </div>
 
