@@ -33,8 +33,7 @@ export function CreatorCard({ creator }: { creator: Creator }) {
 
       {/* Вся строка — ОДНА ссылка: лицо, имя и роль ведут в одно место, и
           разбивать их на несколько ссылок значило бы дать три остановки
-          при ходьбе табом вместо одной. Тот же довод, что у подписи под
-          комментарием (CommentSection). */}
+          при ходьбе табом вместо одной. */}
       <Link
         href={creatorHref(creator.handle)}
         className="mt-4 flex items-center gap-3 transition hover:opacity-75"

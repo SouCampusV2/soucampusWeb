@@ -38,7 +38,7 @@ export function PortfolioPublishButton({
       return;
     }
     // Отказ — красным рядом с кнопкой, не alert(): тот браузер позволяет
-    // заглушить навсегда (подробно — AdminCommentActions).
+    // заглушить навсегда, и отказ стал бы невидимым.
     const { message } = await readApiError(response);
     setError(message ?? "Couldn't change the work.");
   }

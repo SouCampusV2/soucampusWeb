@@ -259,7 +259,7 @@ conversion fee. Stripe Connect (if used later) has its own additional fees.
 | `order_items` | карта, название-снимок, цена | да |
 | `page_views` | id посетителя из cookie, **хэш** IP (сам IP не хранится), страница, день | да, пока есть счётчик; можно чистить старше N месяцев |
 | `ops.rate_events` | кто и когда делал действие (для лимитов) | да; хранить коротко — окно лимита максимум час |
-| `product_comments`, `product_reactions`, `product_ratings` | текст, оценки, `user_id` | да |
+| `product_comments`, `product_reactions`, `product_ratings` | текст, оценки, `user_id` | да; комментарии с 22.12 на сайте не показываются |
 | `notifications` | текст и ссылка, `user_id` | да |
 | `creator_applications` | ссылки на портфолио, Discord | да, пока идёт заявка (креаторство открыто с 27.10) |
 | `moderation_log` | действия админа | да |

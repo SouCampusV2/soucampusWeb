@@ -47,7 +47,7 @@ const CONTROLLER = {
   detail: "an individual based in Estonia",
 };
 
-const LAST_UPDATED = "21 December 2026";
+const LAST_UPDATED = "22 December 2026";
 
 
 export const metadata: Metadata = {
@@ -105,7 +105,7 @@ const SECTIONS: Section[] = [
       },
       {
         term: "Things you post",
-        text: "Comments and reactions on maps, and any application you send us. Comments are public and carry your username.",
+        text: "Reviews and reactions on maps, and any application you send us. Reviews are public and carry your username. Maps used to have comments; we removed them from the site in December 2026, and the ones already written are stored but no longer shown.",
       },
       {
         // С 17.11 (владелец: «упомяни файлы креаторов»). Сверено с кодом:
@@ -123,7 +123,7 @@ const SECTIONS: Section[] = [
       },
       {
         term: "Limits against abuse",
-        text: "When you do something that can be repeated to cause harm (post a comment, react, start a checkout, upload a file), we note which account did it and when, so one account cannot flood the site. These records are deleted after a day.",
+        text: "When you do something that can be repeated to cause harm (write a review, react, start a checkout, upload a file), we note which account did it and when, so one account cannot flood the site. These records are deleted after a day.",
       },
     ],
   },
@@ -281,7 +281,7 @@ const SECTIONS: Section[] = [
     bullets: [
       {
         term: "Your account",
-        text: "For as long as it exists. You can delete it yourself at the bottom of Settings (you sign in again first if your last sign-in was more than 10 minutes ago), or write to us. Your profile, reviews, comments, reactions and notifications go with it, and any maps you published leave the marketplace.",
+        text: "For as long as it exists. You can delete it yourself at the bottom of Settings (you sign in again first if your last sign-in was more than 10 minutes ago), or write to us. Your profile, reviews, reactions, old comments and notifications go with it, and any maps you published leave the marketplace.",
       },
       {
         term: "Orders",

@@ -16,7 +16,7 @@ import { useRefresh } from "@/lib/useRefresh";
 // /login, либо показывают чужое. Уходя отсюда, человека надо перевести.
 //
 // ⚠️ Список ПРЕФИКСОВ, а не точных адресов: /resources/<slug>/edit и
-// /admin/comments должны попадать под правило вместе с корнем раздела.
+// /admin/products должны попадать под правило вместе с корнем раздела.
 const PERSONAL_PREFIXES = [
   "/settings",
   "/purchases",

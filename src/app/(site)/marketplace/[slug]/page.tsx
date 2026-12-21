@@ -15,8 +15,6 @@ import { pickSimilar } from "@/lib/similar";
 import { getCreatorsById } from "@/lib/creators";
 import { getViewCount, VIEW_PATHS } from "@/lib/views";
 import { getReactionCounts, getReactionOptions } from "@/lib/reactions";
-import { getComments } from "@/lib/comments";
-import { CommentSection } from "@/components/CommentSection";
 import { getMapReviews } from "@/lib/map-reviews";
 import { MapReviewList } from "@/components/MapReviewList";
 import { ReactionButton } from "@/components/ReactionButton";
@@ -173,12 +171,7 @@ export default async function ProductPage({
   // каталога: docs/ARCHITECTURE.md § 7.1.
   const similar = pickSimilar(product, await getAllProductsWithStats());
 
-  // Первый экран ленты — с сервера: он верен на момент сборки страницы.
-  // Дальше её перечитывает сам компонент (см. CommentSection).
-  const [comments, reviews] = await Promise.all([
-    getComments(product.id),
-    getMapReviews(product.id),
-  ]);
+  const reviews = await getMapReviews(product.id);
   const rating = stats?.rating ?? 0;
   const ratingCount = stats?.ratingCount ?? 0;
   const salesCount = stats?.salesCount ?? 0;
@@ -343,7 +336,7 @@ export default async function ProductPage({
             dangerouslySetInnerHTML={{ __html: sanitizeDescription(product.description) }}
           />
 
-          {/* Отзывы — под описанием, перед комментариями (26.10): кто,
+          {/* Отзывы — под описанием (26.10): кто,
               сколько звёзд и за что. Пишутся из «My purchases» — только
               купившими, текст обязателен. Нет отзывов — раздела нет:
               «пока пусто» на карте без покупок звучит как приговор.
@@ -369,15 +362,6 @@ export default async function ProductPage({
               )}
             </section>
           )}
-
-          {/* Комментарии — в левой колонке, под описанием: это часть
-              разговора о карте, а не действие над ней. Правая колонка
-              отдана покупке и характеристикам. */}
-          <CommentSection
-            productId={product.id}
-            initial={comments}
-            creatorId={product.creatorId}
-          />
         </div>
 
         {/* top-24: чуть ниже навбара (sticky top-4 + его высота), не
