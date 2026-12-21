@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Unbounded } from "next/font/google";
-import { ChunkFlower } from "@/components/brand/ChunkFlower";
-import { Navbar } from "@/components/Navbar";
-import { ContactFooter } from "@/components/ContactFooter";
-import { CartProvider } from "@/lib/cart-context";
+import { NotFoundChrome, NotFoundFlower } from "@/components/NotFoundChrome";
 
 const displayFont = Unbounded({ weight: "800", subsets: ["latin"] });
 
@@ -26,7 +23,7 @@ export const metadata: Metadata = {
 //
 // Навбар и футер ЕСТЬ с 17.11 (решение владельца): навбар теперь один на
 // весь сайт, и без него 404 выглядела чужой страницей. До этого (с 06.09)
-// их здесь сознательно не было. CartProvider нужен навбару — бейдж корзины.
+// их здесь сознательно не было. ⚠️ Импортировать их прямо сюда нельзя — см. NotFoundChrome.
 // Чего здесь по-прежнему нет: тарифов (PricingSection) — на 404 они не к
 // месту, и PageTransition — анимации перехода тут нечего проигрывать.
 //
@@ -40,8 +37,7 @@ export const metadata: Metadata = {
 // стоит ОТДЕЛЬНО от ссылки-цифры: ссылка внутри ссылки — невалидный HTML.
 export default function NotFound() {
   return (
-    <CartProvider>
-      <Navbar />
+    <NotFoundChrome>
       {/* flex-1: body — колонка на всю высоту окна (корневой layout), main
           забирает всё место между навбаром и футером, цифры — посередине. */}
       <main className="flex w-full flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
@@ -59,7 +55,7 @@ export default function NotFound() {
             className={`${displayFont.className} flex select-none items-center gap-[0.04em] text-[34vw] font-extrabold leading-none tracking-tighter text-zinc-950 transition-colors group-hover:text-orange-500 dark:text-zinc-50 dark:group-hover:text-orange-400 sm:text-[26vw]`}
           >
             4
-            <ChunkFlower className="size-[0.72em]" />
+            <NotFoundFlower className="size-[0.72em]" />
             4
           </span>
   
@@ -79,7 +75,6 @@ export default function NotFound() {
           .
         </p>
       </main>
-      <ContactFooter />
-    </CartProvider>
+    </NotFoundChrome>
   );
 }

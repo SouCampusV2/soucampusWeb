@@ -21,12 +21,14 @@ import {
 // — Accept и Decline ОДНОГО размера и рядом: отказаться должно быть так
 //   же легко, как согласиться (так требуют регуляторы ЕС, и это честно);
 // — без ключа PostHog (локально, CI) баннера нет: спрашивать не о чем;
-// — показывается после монтирования: выбор лежит в localStorage, сервер
-//   его не знает, и баннер в серверном HTML мигал бы у тех, кто уже
-//   ответил.
+// — лежит в серверном HTML (22.12). Раньше появлялся после гидратации, и
+//   на телефоне его абзац был самым большим текстом первого экрана, то есть
+//   LCP ждал весь JavaScript (docs/PERF.md, 22.12). Чтобы баннер не мигал у
+//   тех, кто уже ответил, скрипт в <head> (CONSENT_INIT_SCRIPT) до первой
+//   отрисовки ставит на <html> data-consent-answered, а CSS прячет баннер.
 // Выбор читается через useSyncExternalStore: localStorage — «внешнее
 // хранилище», и это штатный способ React читать его без мигания. На
-// сервере снимок "server" — баннера нет, в браузере — настоящий ответ.
+// сервере снимок "none" — баннер в HTML есть, в браузере — настоящий ответ.
 function subscribe(onChange: () => void) {
   window.addEventListener(CONSENT_CHANGE_EVENT, onChange);
   window.addEventListener("storage", onChange);
@@ -40,7 +42,7 @@ export function CookieConsent() {
   const consent = useSyncExternalStore(
     subscribe,
     () => readConsent() ?? "none",
-    () => "server"
+    () => "none"
   );
   // «Cookie settings» в футере открывает баннер снова, даже если ответ есть.
   const [reopened, setReopened] = useState(false);
@@ -63,6 +65,8 @@ export function CookieConsent() {
       role="dialog"
       aria-modal="false"
       aria-label="Cookie preferences"
+      // Открыли снова из футера — прятать нельзя, хотя ответ и есть.
+      data-consent-banner={reopened ? undefined : ""}
       className="fixed bottom-4 left-4 right-4 z-[90] rounded-2xl border border-zinc-200 bg-[#fbfbff] p-5 shadow-lg dark:border-zinc-800 dark:bg-zinc-950 sm:right-auto sm:max-w-sm"
     >
       <p className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Cookies for shop statistics</p>
