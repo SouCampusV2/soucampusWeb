@@ -69,29 +69,29 @@ Supabase при несовпадении адреса **молча** подст�
 - [ ] Свой (админский) аккаунт → отказ «site owner's account can't be
       deleted» — можно проверить на проде, ничего не удаляется.
 
-### 17. Stripe на preview: тестовый ключ (21.12)
+### 18. PostHog: собрать воронку (21.12)
 
-Чекаут на preview падал «Не задан STRIPE_SECRET_KEY»: в Vercel ключ только у
-Production (с перехода на живые платежи 24.11). Stripe → Test mode →
-Developers → API keys → Secret key `sk_test_…` → Vercel → Environment
-Variables → `STRIPE_SECRET_KEY` **только Preview** → Redeploy `dev`.
+Ключ и проект сделаны 21.12, события приходят. Осталось: Product analytics
+→ + New insight → Funnels → шаги `Pageview` (Path name contains
+`/marketplace/`) → `add_to_cart` → `checkout_started` → `purchase_completed`
+→ Save. Session replay в PostHog не включать.
 
-### 18. PostHog: проект и ключ (21.12)
+### 19. Search Console и Rich Results Test (21.12)
 
-Код в `dev` (`src/lib/posthog.ts`), без ключа ничего не делает.
-1. https://eu.posthog.com — регистрация, регион **EU** (не US: в /privacy
-   написано «в ЕС»).
-2. Project settings → **Project API key** (`phc_…`).
-3. Vercel → Environment Variables → `NEXT_PUBLIC_POSTHOG_KEY`, Production
-   **и** Preview → Redeploy.
-4. PostHog → Settings → Session replay — оставить выключенным.
-5. Product analytics → New insight → **Funnel**: `$pageview` (URL содержит
-   `/marketplace/`) → `add_to_cart` → `checkout_started` →
-   `purchase_completed`. Фильтр `$host` отделяет preview от прода.
+Разметка карт на проде с 21.12. Search Console → Файлы Sitemap →
+`sitemap.xml`; «Проверка URL» для 2–3 карт → «Проверить на сайте» →
+«Запросить индексирование». https://search.google.com/test/rich-results
+на странице карты — должны быть «Товар» и «Навигационная цепочка».
 
 ## 🟢 Закрытые
 
 Подробности до 28.11 — в архивном снимке.
+
+- **21.12 — тестовый ключ Stripe на preview (бывший п. 17)** — владелец
+  добавил `STRIPE_SECRET_KEY` (`sk_test_`) только в Preview, тестовая
+  покупка на preview прошла.
+- **21.12 — PostHog: проект EU и `NEXT_PUBLIC_POSTHOG_KEY`** (часть п. 18)
+  — владелец; события с preview пришли (скрин владельца).
 
 - **12.12 — снято владельцем:** Телеграм-отчёт и перевыпуск токена бота
   (бывший п. 2, «давно пофикшено»); место под деплои Vercel (бывший п. 5,

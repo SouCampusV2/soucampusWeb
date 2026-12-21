@@ -644,5 +644,7 @@ Supabase один раз. На товаре этого не сделали, и �
 | удаление аккаунта самим человеком (07.12) | `/api/account/delete` (служебный ключ: карты → `deleted`, картинки профиля, `auth.admin.deleteUser`, дальше каскады базы), правила — `src/lib/account-delete.ts` (свежий вход 10 мин, слово DELETE), кнопка — `DeleteAccount.tsx`. Новая таблица со ссылкой на пользователя — решить `on delete` сразу: `cascade` или `set null` (иначе удаление упадёт) |
 | тронуть комментарии, оценки, реакции | `/api/comments`, `/api/feedback`, лимиты — `src/lib/rate-limit.ts` (не триггеры: под служебным ключом они молчат) |
 | тронуть заголовки безопасности / CSP | `next.config.ts` → `headers()` |
+| аналитика поведения, баннер cookies (21.12) | `src/lib/posthog.ts` (режимы без cookies / после Accept, имена событий), `CookieConsent.tsx` (баннер, «Cookie settings»), `AnalyticsLoader.tsx`; прокси `/ingest` → EU-облако — `rewrites` в `next.config.ts`, `/ingest` исключён из `proxy.ts`. Новое событие — тип `AnalyticsEvent` |
+| разметка для поиска (21.12) | `src/lib/json-ld.ts` (`buildProductJsonLd`, крошки; только то, что видно на странице), вставка — `JsonLd.tsx`, на странице карты |
 | тронуть HTML от пользователя | `src/lib/sanitize.ts` — единственный белый список |
 | тронуть уведомления | `src/lib/notifications.ts`, `useNotificationEvents.ts`, `NotificationsFeed.tsx` |
