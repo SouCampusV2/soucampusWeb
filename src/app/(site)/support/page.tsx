@@ -66,7 +66,7 @@ export default function SupportPage() {
           </Button>
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-orange-500 underline decoration-2 underline-offset-4 transition-colors hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-orange-650 underline decoration-2 underline-offset-4 transition-colors hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500"
           >
             {SUPPORT_EMAIL}
             <EnvelopeSimple size={18} weight="bold" />

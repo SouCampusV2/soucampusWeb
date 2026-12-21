@@ -56,13 +56,13 @@ const base =
 export const TERTIARY_UNDERLINE = "underline decoration-2 underline-offset-4";
 
 export const TERTIARY_COLORS =
-  "text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500";
+  "text-orange-650 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500";
 
 export const BUTTON_COLORS: Record<Variant, string> = {
   primary:
     "rounded-full bg-orange-500 text-zinc-950 hover:bg-orange-600 dark:bg-orange-400 dark:hover:bg-orange-500",
   secondary:
-    "rounded-full border-2 border-orange-500 text-orange-500 hover:border-orange-600 hover:text-orange-600 dark:border-orange-400 dark:text-orange-400 dark:hover:border-orange-500 dark:hover:text-orange-500",
+    "rounded-full border-2 border-orange-500 text-orange-650 hover:border-orange-600 hover:text-orange-700 dark:border-orange-400 dark:text-orange-400 dark:hover:border-orange-500 dark:hover:text-orange-500",
   // Без иконки — подчёркиваем кнопку целиком, это обычный случай.
   tertiary: `${TERTIARY_COLORS} ${TERTIARY_UNDERLINE}`,
 };
@@ -137,7 +137,7 @@ export const TOGGLE_PILL_COLORS = {
 // читается тяжело, а отдельная tertiary-кнопка наоборот обязана быть
 // подчёркнутой, потому что стоит одна и ей нужно выглядеть кликабельной.
 export const INLINE_LINK =
-  "text-orange-600 hover:underline dark:text-orange-400";
+  "text-orange-650 hover:underline dark:text-orange-400";
 
 // Ссылка, уводящая со страницы, на которой работают.
 //

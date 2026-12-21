@@ -237,7 +237,7 @@ export function RequiredLegend() {
   return (
     <p className="text-sm text-zinc-500 dark:text-zinc-400">
       Fields marked with{" "}
-      <span className="font-semibold text-orange-600 dark:text-orange-400">*</span>{" "}
+      <span className="font-semibold text-orange-650 dark:text-orange-400">*</span>{" "}
       are required.
     </p>
   );

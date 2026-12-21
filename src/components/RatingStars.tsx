@@ -55,7 +55,7 @@ export function ReviewButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:underline dark:text-orange-400"
+        className="inline-flex items-center gap-1 text-xs font-medium text-orange-650 hover:underline dark:text-orange-400"
       >
         {hasReview ? (
           <>
@@ -101,7 +101,7 @@ export function FreeMapReview({
     return (
       <Link
         href={`/login?next=${encodeURIComponent(`/marketplace/${slug}`)}`}
-        className="text-sm font-medium text-orange-600 hover:underline dark:text-orange-400"
+        className="text-sm font-medium text-orange-650 hover:underline dark:text-orange-400"
       >
         Sign in to write a review
       </Link>

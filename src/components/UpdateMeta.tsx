@@ -11,7 +11,7 @@ import { UPDATE_AREAS, type UpdatePost } from "@/lib/updates";
 export function UpdateMeta({ post }: { post: UpdatePost }) {
   return (
     <p className="text-sm font-semibold">
-      <span className="text-orange-500">{UPDATE_AREAS[post.area]}</span>
+      <span className="text-orange-650 dark:text-orange-500">{UPDATE_AREAS[post.area]}</span>
       <span className="text-zinc-400 dark:text-zinc-500"> · </span>
       <time
         dateTime={post.date}

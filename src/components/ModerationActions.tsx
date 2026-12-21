@@ -122,7 +122,7 @@ export function ModerationActions({
                       повторной отправке, помечаем — модератор должен
                       понимать разницу между «попросил» и «проверим». */}
                   {template.requiresChange && (
-                    <span className="ml-1 text-xs text-orange-600 dark:text-orange-400">
+                    <span className="ml-1 text-xs text-orange-650 dark:text-orange-400">
                       (enforced)
                     </span>
                   )}

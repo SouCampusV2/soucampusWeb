@@ -16,7 +16,7 @@ export function PasswordChecklist({ password }: { password: string }) {
             key={rule.label}
             className={`flex items-center gap-1.5 text-xs ${
               ok
-                ? "text-lime-600 dark:text-lime-400"
+                ? "text-lime-650 dark:text-lime-400"
                 : "text-zinc-500 dark:text-zinc-500"
             }`}
           >

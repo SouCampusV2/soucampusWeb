@@ -204,7 +204,7 @@ export function SalesChart({
           читается глазами, а числа нужны точные, и скринридеру SVG
           рассказать нечего. */}
       <details className="mt-3">
-        <summary className="cursor-pointer text-sm font-medium text-orange-600 hover:underline dark:text-orange-400">
+        <summary className="cursor-pointer text-sm font-medium text-orange-650 hover:underline dark:text-orange-400">
           Show the numbers
         </summary>
         <table className="mt-3 w-full text-sm">

@@ -90,7 +90,7 @@ function LatestUpdate({ post }: { post: UpdatePost }) {
         <p className="mt-3 leading-7 text-zinc-600 dark:text-zinc-400">
           {post.summary}
         </p>
-        <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-orange-600 dark:text-orange-400">
+        <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-orange-650 dark:text-orange-400">
           Read the update
           <ArrowRight
             size={16}

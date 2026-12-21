@@ -12,7 +12,7 @@
 // множество: всё, что умеет вставить наш редактор.
 export const RICH_TEXT_CLASS =
   "max-w-none " +
-  "[&_a]:text-orange-600 [&_a]:underline dark:[&_a]:text-orange-400 " +
+  "[&_a]:text-orange-650 [&_a]:underline dark:[&_a]:text-orange-400 " +
   "[&_h2]:mt-6 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-zinc-950 dark:[&_h2]:text-zinc-50 " +
   "[&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-zinc-950 dark:[&_h3]:text-zinc-50 " +
   "[&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 " +

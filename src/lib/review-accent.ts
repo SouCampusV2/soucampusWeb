@@ -28,6 +28,6 @@ export const ACCENT_RING: Record<Accent, string> = {
 // темнее по той же причине, что ссылка «Read story» в карусели: lime-500
 // на светлом фоне не читается (контраст ~1.9).
 export const ACCENT_TEXT: Record<Accent, string> = {
-  orange: "text-orange-600 dark:text-orange-400",
+  orange: "text-orange-650 dark:text-orange-400",
   lime: "text-lime-700 dark:text-lime-400",
 };

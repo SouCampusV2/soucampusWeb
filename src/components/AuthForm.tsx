@@ -273,7 +273,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next?: string }) {
           href={`${isSignup ? "/login" : "/signup"}${
             next ? `?next=${encodeURIComponent(next)}` : ""
           }`}
-          className="font-semibold text-orange-500 underline decoration-2 underline-offset-4 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500"
+          className="font-semibold text-orange-650 underline decoration-2 underline-offset-4 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500"
         >
           {isSignup ? "Sign in" : "Create an account"}
         </Link>

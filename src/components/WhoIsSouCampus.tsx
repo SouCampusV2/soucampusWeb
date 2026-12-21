@@ -96,7 +96,7 @@ export function WhoIsSouCampus() {
 
         <div className={`${CARD} flex flex-col p-6`}>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-sm text-zinc-500">Follow the builds</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">Follow the builds</p>
             <p className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">@soucampus</p>
           </div>
           {/* Белые плитки на серой карточке: прежние серые кружки на сером
