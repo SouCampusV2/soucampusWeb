@@ -16,7 +16,12 @@ import { SELLER, WAIVER_TEXT } from "@/lib/legal";
 import { SITE_NAME, SITE_URL, SUPPORT_EMAIL, TRUSTPILOT_URL } from "@/lib/site";
 
 export type PurchaseEmailInput = {
-  items: { title: string; priceCents: number; quantity: number }[];
+  /**
+   * productId — для ссылки «оставь отзыв» (21.12): она открывает окно
+   * отзыва именно на эту карту в My purchases. Необязателен, чтобы письмо
+   * собиралось и без него (тогда ссылка ведёт просто в покупки).
+   */
+  items: { title: string; priceCents: number; quantity: number; productId?: string }[];
   totalCents: number;
   currency: string;
   /** Номер заказа для письма — хвост id сессии Stripe, не весь id. */
@@ -52,6 +57,19 @@ export function buildPurchaseEmail(input: PurchaseEmailInput): {
 } {
   const purchasesUrl = `${SITE_URL}/purchases`;
   const refundsUrl = `${SITE_URL}/terms#refunds`;
+  // Просьба об отзыве о КАРТЕ (21.12, порядок владельца 12.12). Раньше в
+  // письме была только Trustpilot — это отзыв о студии, а под картой он
+  // не появляется. Отзыв под картой — то, что видит следующий покупатель
+  // (и поиск: он идёт в разметку страницы, см. lib/json-ld.ts).
+  // Одна карта — ссылка сразу открывает окно отзыва на неё; несколько —
+  // в покупки, где у каждой своя кнопка.
+  const single = input.items.length === 1 ? input.items[0] : null;
+  const reviewUrl = single?.productId
+    ? `${purchasesUrl}?review=${encodeURIComponent(single.productId)}`
+    : purchasesUrl;
+  const reviewAsk = single
+    ? "Once you've played it, tell other players what you think:"
+    : "Once you've played them, tell other players what you think:";
   const total = formatMoney(input.totalCents, input.currency);
   const date = input.date.toLocaleDateString("en-GB", {
     day: "numeric",
@@ -83,7 +101,8 @@ export function buildPurchaseEmail(input: PurchaseEmailInput): {
     `"${WAIVER_TEXT}"`,
     `If a file is broken or not what the page describes, write to us and we will fix it or refund you: ${refundsUrl}`,
     "",
-    `Happy with the map? A review on Trustpilot helps a lot: ${TRUSTPILOT_URL}`,
+    `${reviewAsk} ${reviewUrl}`,
+    `Happy with us in general? A review on Trustpilot helps a lot: ${TRUSTPILOT_URL}`,
     "",
     `Seller: ${SELLER.name}, ${SELLER.address} · ${SUPPORT_EMAIL}`,
   ].join("\n");
@@ -129,7 +148,8 @@ ${rows}
 </td></tr>
 </table>
 <p style="margin:0 0 8px; font-size:13px; line-height:1.6; color:#71717a;">Before paying you confirmed: “${escapeHtml(WAIVER_TEXT)}”</p>
-<p style="margin:0 0 16px; font-size:14px; line-height:1.6; color:#3f3f46;">Happy with the map? <a href="${TRUSTPILOT_URL}" style="color:#f97316; font-weight:700;">Leave a review on Trustpilot</a>, it helps a lot.</p>
+<p style="margin:0 0 8px; font-size:14px; line-height:1.6; color:#3f3f46;">${escapeHtml(reviewAsk)} <a href="${reviewUrl}" style="color:#f97316; font-weight:700;">Review ${single ? "the map" : "your maps"}</a></p>
+<p style="margin:0 0 16px; font-size:13px; line-height:1.6; color:#71717a;">Happy with us in general? <a href="${TRUSTPILOT_URL}" style="color:#f97316;">A review on Trustpilot</a> helps a lot.</p>
 <p style="margin:0; font-size:13px; line-height:1.6; color:#71717a;">If a file is broken or not what the page describes, write to us and we will fix it or refund you. <a href="${refundsUrl}" style="color:#f97316;">Refund policy</a></p>
 </td></tr>
 <tr><td style="padding:24px 32px; background-color:#f4f4f7; border-top:1px solid #e4e4e7; font-size:12px; line-height:1.6; color:#a1a1aa;">

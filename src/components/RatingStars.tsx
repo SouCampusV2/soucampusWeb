@@ -27,13 +27,23 @@ export function ReviewButton({
   productId,
   title,
   initial,
+  autoOpen = false,
+  label,
 }: {
   productId: string;
   title: string;
   /** Свой прежний отзыв; null — ещё не оценивал. */
   initial: { stars: number; body: string } | null;
+  /**
+   * Открыть окно сразу (21.12): ссылка из письма о покупке ведёт на
+   * /purchases?review=<id>, и человек попадает прямо в окно отзыва, а не
+   * ищет нужную строку в списке.
+   */
+  autoOpen?: boolean;
+  /** Своя подпись кнопки вместо «Write a review» (страница после оплаты). */
+  label?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   // Старая оценка без текста (до 26.10) — тоже «есть», но её надо
   // дописать: кнопка зовёт это правкой.
   const hasReview = initial !== null && initial.stars > 0;
@@ -52,7 +62,7 @@ export function ReviewButton({
             Edit review
           </>
         ) : (
-          "Write a review"
+          (label ?? "Write a review")
         )}
       </button>
       {open && (
