@@ -262,6 +262,8 @@ export function Navbar() {
             <Link
               href="/"
               data-page-transition="true"
+              // На телефоне ника нет, остаётся один знак — ссылке нужно имя.
+              aria-label="SouCampus, home"
               className="flex shrink-0 items-center gap-2.5"
             >
               {/* Знак — общий с футером (brand/SiteMark.tsx). */}
