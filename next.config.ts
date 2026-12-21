@@ -198,8 +198,19 @@ const nextConfig: NextConfig = {
   // Редиректом /u → /@ это лечить НЕЛЬЗЯ: редиректы выполняются раньше
   // rewrite'ов, и получилась бы бесконечная петля.
   async rewrites() {
-    return [{ source: "/@:username", destination: "/u/:username" }];
+    return [
+      { source: "/@:username", destination: "/u/:username" },
+      // PostHog через свой домен (21.12, lib/posthog.ts): браузер шлёт
+      // события на /ingest, Vercel пересылает в EU-облако PostHog. CSP
+      // открывать чужому домену не нужно — для браузера это 'self'.
+      // static — первым: иначе его съело бы общее правило ниже.
+      { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
+    ];
   },
+  // PostHog шлёт запросы с косой чертой на конце (/ingest/e/); без этого
+  // Next перенаправлял бы их на адрес без неё, и событие терялось бы.
+  skipTrailingSlashRedirect: true,
 };
 
 export default nextConfig;

@@ -47,7 +47,7 @@ const CONTROLLER = {
   detail: "an individual based in Estonia",
 };
 
-const LAST_UPDATED = "7 December 2026";
+const LAST_UPDATED = "21 December 2026";
 
 
 export const metadata: Metadata = {
@@ -151,6 +151,13 @@ const SECTIONS: Section[] = [
         term: "One small cookie",
         text: "A signed visitor number, set by us and read only by us. It lives 13 months and tells us that two page views came from the same browser, nothing else about you.",
       },
+      // PostHog (21.12) — воронка покупки. Без cookies и localStorage, номер
+      // живёт только в памяти вкладки (lib/posthog.ts): поэтому строка про
+      // баннер ниже остаётся правдой. Запись экрана выключена.
+      {
+        term: "How the shop is used",
+        text: "We see which steps people take in the shop (a map page, the cart, checkout, a finished order, a review) so we can fix where people get stuck. This runs on PostHog's servers in the EU, stores nothing in your browser and is forgotten when you close the tab. If you are signed in, these steps are linked to your account ID, never to your name or email. We do not record your screen. Your browser's Do Not Track setting turns it off.",
+      },
       {
         term: "No cross-site tracking",
         text: "Nothing follows you off this site. No advertising pixels, no third-party trackers, no data broker.",
@@ -245,6 +252,10 @@ const SECTIONS: Section[] = [
         text: "Hosting, and privacy-friendly analytics that set no cookies.",
       },
       { term: "Stripe", text: "Payments." },
+      {
+        term: "PostHog",
+        text: "Shop usage statistics, hosted in the EU, with no cookies (see How we count visits).",
+      },
       {
         term: "Hostinger",
         text: "Outgoing email, such as confirmation and password-reset messages and the receipt we send after a paid purchase, and our own server, which runs the Discord bot and the checks on uploaded files.",

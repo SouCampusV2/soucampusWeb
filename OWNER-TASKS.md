@@ -69,6 +69,26 @@ Supabase при несовпадении адреса **молча** подст�
 - [ ] Свой (админский) аккаунт → отказ «site owner's account can't be
       deleted» — можно проверить на проде, ничего не удаляется.
 
+### 17. Stripe на preview: тестовый ключ (21.12)
+
+Чекаут на preview падал «Не задан STRIPE_SECRET_KEY»: в Vercel ключ только у
+Production (с перехода на живые платежи 24.11). Stripe → Test mode →
+Developers → API keys → Secret key `sk_test_…` → Vercel → Environment
+Variables → `STRIPE_SECRET_KEY` **только Preview** → Redeploy `dev`.
+
+### 18. PostHog: проект и ключ (21.12)
+
+Код в `dev` (`src/lib/posthog.ts`), без ключа ничего не делает.
+1. https://eu.posthog.com — регистрация, регион **EU** (не US: в /privacy
+   написано «в ЕС»).
+2. Project settings → **Project API key** (`phc_…`).
+3. Vercel → Environment Variables → `NEXT_PUBLIC_POSTHOG_KEY`, Production
+   **и** Preview → Redeploy.
+4. PostHog → Settings → Session replay — оставить выключенным.
+5. Product analytics → New insight → **Funnel**: `$pageview` (URL содержит
+   `/marketplace/`) → `add_to_cart` → `checkout_started` →
+   `purchase_completed`. Фильтр `$host` отделяет preview от прода.
+
 ## 🟢 Закрытые
 
 Подробности до 28.11 — в архивном снимке.

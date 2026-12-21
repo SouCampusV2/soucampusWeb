@@ -27,6 +27,7 @@ import { getDiscordAccess, type DiscordAccess } from "@/lib/discord-access";
 import { DiscordAfterPurchase, latestFreeMaps } from "@/components/DiscordAfterPurchase";
 import { readUserRatings } from "@/lib/ratings";
 import { ReviewButton } from "@/components/RatingStars";
+import { TrackOnMount } from "@/components/AnalyticsLoader";
 
 // Страница персональная (у каждого свой session_id в адресе) — кэшировать
 // и предсобирать нечего, рендерится на каждый запрос.
@@ -227,6 +228,18 @@ export default async function SuccessPage({
   return (
     <main className="w-full mx-auto max-w-6xl flex-1 px-6 py-16 sm:py-28">
       <ClearCartOnSuccess />
+      {/* Последний шаг воронки. userId склеивает его с шагами до Stripe
+          (разбор — lib/posthog.ts). */}
+      <TrackOnMount
+        event="purchase_completed"
+        userId={viewer!.id}
+        props={{
+          order_ref: sessionId!.slice(-8),
+          total_cents: order.items.reduce((sum, i) => sum + i.priceCents, 0),
+          currency: order.currency,
+          items: order.items.length,
+        }}
+      />
       <div className="mx-auto max-w-2xl">
         <h1 className="text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
           Thank you! 🎉

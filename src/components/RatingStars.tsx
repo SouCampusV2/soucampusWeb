@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 import { StarRating } from "@/components/StarRating";
 import { rateProduct } from "@/lib/social-client";
 import { useUser } from "@/lib/useUser";
+import { track } from "@/lib/posthog";
 import {
   checkReviewBody,
   REVIEW_BODY_MAX,
@@ -153,6 +154,7 @@ function ReviewDialog({
       // текст. Кто пишет, отсюда не сообщается — сервер знает это из
       // сессии.
       await rateProduct(productId, stars, body.trim());
+      void track("review_posted", { product_id: productId, stars, edit: Boolean(initial?.body) });
       router.refresh();
       onClose();
     } catch (err) {

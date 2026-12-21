@@ -5,6 +5,7 @@ import { StudioOnly } from "@/components/StudioOnly";
 import { SiteFinale } from "@/components/SiteFinale";
 import { ViewTracker } from "@/components/ViewTracker";
 import { CartProvider } from "@/lib/cart-context";
+import { AnalyticsLoader } from "@/components/AnalyticsLoader";
 
 // Обвязка публичного сайта: навбар сверху, тарифы + футер снизу на каждой
 // странице. Живёт здесь, а не в корневом layout.tsx, именно ради группы
@@ -37,6 +38,8 @@ export default function SiteLayout({
             переходах не пересоздаётся, а адрес компонент берёт сам — так
             считается весь сайт и про новую страницу нельзя забыть. */}
         <ViewTracker />
+        {/* PostHog — воронка покупки, без cookies (lib/posthog.ts). */}
+        <AnalyticsLoader />
         <Navbar />
         {children}
         {/* На месте бывших тарифов «Choose your plan» — финал страниц
