@@ -149,3 +149,9 @@ body {
 [data-resize-wrapper]:hover img {
   outline: 2px solid rgb(249 115 22 / 0.5);
 }
+
+/* Баннер cookies лежит в серверном HTML; кто уже ответил, его не видит.
+   Атрибут ставит скрипт в <head> до первой отрисовки (lib/posthog.ts). */
+html[data-consent-answered] [data-consent-banner] {
+  display: none;
+}

@@ -69,7 +69,7 @@ export function DeleteAccount() {
     >
       <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">Delete account</h2>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-        Deletes your profile, reviews, comments and notifications for good. Your
+        Deletes your profile, reviews and notifications for good. Your
         maps leave the marketplace; people who already got them keep their
         downloads. Order records stay without your account, because we have to
         keep them for accounting.

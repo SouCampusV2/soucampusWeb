@@ -4,7 +4,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { MotionProvider } from "@/components/MotionProvider";
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import { CONSENT_INIT_SCRIPT } from "@/lib/posthog";
 
 // Тема до первой отрисовки. Обычный <script> в <head>: браузер выполняет его
 // синхронно, ДО того как нарисует страницу, — класс .dark стоит на <html>
@@ -85,11 +87,14 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
         {/* Навбар/тарифы/футер — не здесь, а в src/app/(site)/layout.tsx:
             корневой layout оборачивает вообще всё, включая будущую админку. */}
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </ThemeProvider>
         <Analytics />
         {/* Web Vitals живых посетителей (LCP, CLS, INP) — то, что PageSpeed
             меряет одним заходом из лаборатории, здесь копится по реальным

@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import Image from "next/image";
 import { Unbounded } from "next/font/google";
 import {
   CalendarBlank,
-  ChatCircle,
   Heart,
   Package,
   SealCheck,
@@ -28,13 +25,12 @@ import { CreatorOwnerActions } from "@/components/CreatorOwnerActions";
 import { SortableMapGrid } from "@/components/SortableMapGrid";
 import { VisitorViewBanner } from "@/components/VisitorViewBanner";
 import { LocalTime } from "@/components/LocalTime";
-import { getRecentCommentsByUser } from "@/lib/comments";
 import { getProfileStats } from "@/lib/profile-stats";
 import { DISCORD_INVITE } from "@/lib/site";
 import { ProfileLinks } from "@/components/ProfileLinks";
 import { ProfileTabs, type ProfileTab } from "@/components/ProfileTabs";
 import { BANNER_HEIGHT } from "@/lib/profile-media";
-import { getReviewsForProducts } from "@/lib/map-reviews";
+import { getReviewsByUser, getReviewsForProducts } from "@/lib/map-reviews";
 import { MapReviewList } from "@/components/MapReviewList";
 
 const displayFont = Unbounded({ weight: "800", subsets: ["latin"] });
@@ -109,30 +105,23 @@ export default async function CreatorPage({
   const role = creatorRole(creator);
 
   // Что под шапкой (просьба владельца 25.10, по образцу BuiltByBit):
-  // у креатора — его ресурсы, у остальных — активность. Решает роль, а не
+  // у креатора — его ресурсы, у остальных — отзывы, которые он написал. Решает роль, а не
   // наличие карт: креатор без карт всё равно креатор, и его раздел
   // «Resources» — место, где карты появятся.
   const showResources = creator.isCreator;
   const stats = await getProfileStats(creator.id);
 
-  // Отзывы на карты автора — вкладка Reviews (26.10). Читаются публичным
-  // представлением, без служебного ключа: страница собирается заранее.
+  // Вкладка Reviews (26.10): у креатора — отзывы на его карты, у
+  // остальных (с 22.12, вместо комментариев) — отзывы, которые написал он
+  // сам, и только о картах на витрине: ссылка на снятую увела бы в 404.
+  // Читаются публичным представлением, без служебного ключа: страница
+  // собирается заранее.
+  const productTitles = new Map(
+    (showResources ? products : all).map((p) => [p.id, { title: p.title, slug: p.slug }])
+  );
   const reviews = showResources
     ? await getReviewsForProducts(products.map((p) => p.id))
-    : [];
-  const productTitles = new Map(
-    products.map((p) => [p.id, { title: p.title, slug: p.slug }])
-  );
-
-  // Активность — последние комментарии, только под картами, которые ещё
-  // на витрине: ссылка на снятую карту увела бы в 404.
-  const productsById = new Map(all.map((p) => [p.id, p]));
-  const activity = showResources
-    ? []
-    : (await getRecentCommentsByUser(creator.id)).flatMap((comment) => {
-        const product = productsById.get(comment.productId);
-        return product ? [{ comment, product }] : [];
-      });
+    : (await getReviewsByUser(creator.id)).filter((r) => productTitles.has(r.productId));
 
   // Что посмотреть, если показать у человека нечего. Раньше на этом месте
   // печаталось «No maps published yet» — страница честно сообщала, что
@@ -141,7 +130,7 @@ export default async function CreatorPage({
   //
   // Берём из уже загруженного каталога: второго запроса не нужно, all
   // прочитан выше ради карт самого профиля.
-  const isEmpty = showResources ? products.length === 0 : activity.length === 0;
+  const isEmpty = showResources ? products.length === 0 : reviews.length === 0;
   const recommended = isEmpty
     ? all
         .filter((p) => p.creatorId !== creator.id)
@@ -152,7 +141,7 @@ export default async function CreatorPage({
   // Цифры — чипами под именем, сразу на виду (вариант 9 лаборатории,
   // смешан с 8-м по просьбе владельца 26.10: вкладка About прятала
   // статистику за кликом). Чипы — только тех чисел, что говорят о роли:
-  // у креатора карты, продажи, рейтинг; у остальных покупки, комментарии,
+  // у креатора карты, продажи, рейтинг; у остальных покупки, отзывы,
   // реакции. Шесть одинаковых цифр подряд владелец забраковал 25.10.
   const chips: { icon: Icon; value: string; label: string }[] = showResources
     ? [
@@ -170,7 +159,7 @@ export default async function CreatorPage({
       ]
     : [
         { icon: ShoppingBag, value: statValue(stats.purchases), label: plural(stats.purchases, "purchase", "purchases") },
-        { icon: ChatCircle, value: statValue(stats.comments), label: plural(stats.comments, "comment", "comments") },
+        { icon: Star, value: String(reviews.length), label: plural(reviews.length, "review", "reviews") },
         { icon: Heart, value: statValue(stats.reactions), label: plural(stats.reactions, "reaction", "reactions") },
       ];
 
@@ -228,39 +217,16 @@ export default async function CreatorPage({
       ]
     : [
         {
-          id: "activity",
-          label: "Activity",
-          count: activity.length,
+          id: "reviews",
+          label: "Reviews",
+          count: reviews.length,
           content:
-            activity.length > 0 ? (
-              <ul className="grid gap-3 lg:grid-cols-2">
-                {activity.map(({ comment, product }) => (
-                  <li key={comment.id}>
-                    <Link
-                      href={`/marketplace/${product.slug}`}
-                      className="flex gap-4 rounded-3xl border border-zinc-200 bg-[#fbfbff] p-4 transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700"
-                    >
-                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-900">
-                        <Image src={product.image} alt="" fill sizes="96px" className="object-cover" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                          Commented on{" "}
-                          <span className="font-medium text-zinc-950 dark:text-zinc-50">
-                            {product.title}
-                          </span>{" "}
-                          · <LocalTime value={comment.createdAt} />
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-sm text-zinc-700 dark:text-zinc-300">
-                          {comment.body}
-                        </p>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            reviews.length > 0 ? (
+              <div className="max-w-3xl">
+                <MapReviewList reviews={reviews} productTitles={productTitles} />
+              </div>
             ) : (
-              <p className="text-zinc-600 dark:text-zinc-400">No activity yet.</p>
+              <p className="text-zinc-600 dark:text-zinc-400">No reviews yet.</p>
             ),
         },
       ];

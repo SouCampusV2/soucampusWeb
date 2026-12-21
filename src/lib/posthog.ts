@@ -61,6 +61,13 @@ export function readConsent(): Consent | null {
   }
 }
 
+/**
+ * Выполняется в <head> до первой отрисовки: у кого ответ уже есть, тому
+ * баннер из серверного HTML не показывается ни на кадр (правило
+ * data-consent-answered в globals.css).
+ */
+export const CONSENT_INIT_SCRIPT = `(function(){try{var c=localStorage.getItem(${JSON.stringify(CONSENT_KEY)});if(c==="accept"||c==="decline"){document.documentElement.setAttribute("data-consent-answered","");}}catch(e){}})();`;
+
 const COOKIE_PERSISTENCE = "localStorage+cookie" as const;
 
 let loading: Promise<PostHog | null> | null = null;

@@ -1,7 +1,6 @@
 import { problemFromGateway } from "@/lib/upload-client";
 
-// Браузерная половина трёх шлюзов — комментариев, откликов и
-// уведомлений (2026-09-21).
+// Браузерная половина двух шлюзов — откликов и уведомлений (2026-09-21).
 //
 // Здесь нет ни одного РЕШЕНИЯ: ни кто может писать, ни как часто, ни
 // что считается покупкой. Всё это говорит сервер. Задача файла — один
@@ -18,16 +17,6 @@ async function post(url: string, body: unknown): Promise<void> {
     body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error(await problemFromGateway(response));
-}
-
-/** Написать комментарий. Бросает Error с текстом для человека. */
-export async function postComment(productId: string, body: string): Promise<void> {
-  return post("/api/comments", { action: "create", productId, body });
-}
-
-/** Удалить комментарий: свой, или чужой под своей картой. */
-export async function deleteComment(commentId: string): Promise<void> {
-  return post("/api/comments", { action: "delete", commentId });
 }
 
 /**
