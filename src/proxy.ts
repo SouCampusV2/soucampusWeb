@@ -36,11 +36,15 @@ export async function proxy(request: NextRequest) {
   // правило для ВСЕГО сайта. Без него /about/ и /about стали бы двумя
   // страницами с одним текстом — для поиска это дубли. Поэтому правило
   // возвращено здесь; /ingest сюда не доходит (matcher внизу).
-  const { pathname: rawPath } = request.nextUrl;
+  //
+  // ⚠️ Адрес собирается из строки, а НЕ через request.nextUrl.clone():
+  // NextURL помнит, что исходный путь был с косой чертой, и возвращает
+  // её при сборке — /about/ перенаправлял сам на себя по кругу (прод
+  // 21.12, пойман curl'ом через минуту после мёржа).
+  const { pathname: rawPath, search } = request.nextUrl;
   if (rawPath.length > 1 && rawPath.endsWith("/")) {
-    const url = request.nextUrl.clone();
-    url.pathname = rawPath.replace(/\/+$/, "") || "/";
-    return NextResponse.redirect(url, 308);
+    const target = new URL((rawPath.replace(/\/+$/, "") || "/") + search, request.url);
+    return NextResponse.redirect(target, 308);
   }
 
   // ── Запись в /api — только со своих страниц (аудит 2026-11, S-27) ────
