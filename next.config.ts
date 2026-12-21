@@ -200,12 +200,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/@:username", destination: "/u/:username" },
-      // PostHog через свой домен (21.12, lib/posthog.ts): браузер шлёт
-      // события на /ingest, Vercel пересылает в EU-облако PostHog. CSP
-      // открывать чужому домену не нужно — для браузера это 'self'.
-      // static — первым: иначе его съело бы общее правило ниже.
-      { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
-      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
+      // /ingest (PostHog) здесь НЕ пересылать: rewrites отдают и куки входа.
+      // Пересылка — в src/proxy.ts → forwardToPostHog.
     ];
   },
   // PostHog шлёт запросы с косой чертой на конце (/ingest/e/); без этого

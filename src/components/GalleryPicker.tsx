@@ -16,6 +16,7 @@ import {
   formatBytes,
 } from "@/lib/upload-limits";
 import { RequiredMark } from "@/components/MapFormParts";
+import { Lightbox } from "@/components/Lightbox";
 
 // Галерея карты — ОДНА на обе формы (2026-09-11).
 //
@@ -205,6 +206,7 @@ export function GalleryPicker({
     reorderImages,
   } = picker;
   const imageInput = useRef<HTMLInputElement>(null);
+  const [openAt, setOpenAt] = useState<number | null>(null);
 
   return (
     <div>
@@ -231,8 +233,17 @@ export function GalleryPicker({
             }}
             className="group relative aspect-video cursor-grab overflow-hidden rounded-xl border border-zinc-950/[0.08] active:cursor-grabbing dark:border-zinc-50/[0.08]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageSrc(image)} alt="" className="h-full w-full object-cover" />
+            {/* Нажатие — фото во весь экран (22.12). Перетаскиванию не
+                мешает: после drag браузер click не присылает. */}
+            <button
+              type="button"
+              onClick={() => setOpenAt(index)}
+              aria-label={`Open image ${index + 1} full screen`}
+              className="block h-full w-full cursor-zoom-in"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imageSrc(image)} alt="" draggable={false} className="h-full w-full object-cover" />
+            </button>
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-950/60 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
 
@@ -315,6 +326,8 @@ export function GalleryPicker({
         onChange={pickImages}
         className="hidden"
       />
+
+      <Lightbox images={images.map(imageSrc)} title="Image" index={openAt} onChange={setOpenAt} />
     </div>
   );
 }

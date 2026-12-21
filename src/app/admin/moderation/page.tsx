@@ -2,6 +2,7 @@ import Link from "next/link";
 import { sanitizeDescription } from "@/lib/sanitize";
 import { DownloadSimple, Clock } from "@phosphor-icons/react/dist/ssr";
 import { getPendingProducts, type SubmissionKind } from "@/lib/moderation";
+import { ZoomableHtml } from "@/components/ZoomableHtml";
 import { ModerationActions } from "@/components/ModerationActions";
 import { RefreshButton } from "@/components/RefreshButton";
 import { ModerationGallery } from "@/components/ModerationGallery";
@@ -161,11 +162,10 @@ export default async function ModerationPage() {
                 <summary className={`cursor-pointer text-sm font-medium ${INLINE_LINK}`}>
                   Preview description
                 </summary>
-                <div
+                <ZoomableHtml
+                  title={product.title}
                   className={`mt-3 rounded-2xl border border-zinc-200 p-5 text-sm leading-7 text-zinc-700 dark:border-zinc-800 dark:text-zinc-300 ${RICH_TEXT_CLASS}`}
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeDescription(product.description),
-                  }}
+                  safeHtml={sanitizeDescription(product.description)}
                 />
               </details>
 

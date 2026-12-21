@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AccountPanel } from "@/components/AccountPage";
 
 // Вкладки Resources / Analytics на /resources (04.12, вариант 1 из
 // лаборатории: стеклянная панель, таблетка слева, внутри панели).
@@ -18,11 +19,6 @@ const TABS: [ResourcesTab, string][] = [
   ["resources", "Resources"],
   ["analytics", "Analytics"],
 ];
-
-// Стекло по канону DESIGN.md. Под панелью — оранжевое свечение страницы
-// (PageGlow), без него стекло читалось бы серым пятном.
-const GLASS =
-  "border border-white/60 bg-[#fbfbff]/70 backdrop-blur-2xl backdrop-saturate-150 backdrop-brightness-110 dark:border-white/10 dark:bg-zinc-900/70 dark:backdrop-brightness-75";
 
 export function ResourcesTabs({
   initial,
@@ -43,7 +39,7 @@ export function ResourcesTabs({
   }
 
   return (
-    <section className={`mt-10 rounded-3xl p-5 sm:p-6 ${GLASS}`}>
+    <AccountPanel>
       <div role="tablist" aria-label="Resources sections" className="inline-flex rounded-full bg-zinc-950/[0.05] p-1 dark:bg-zinc-50/[0.06]">
         {TABS.map(([key, label]) => (
           <button
@@ -83,6 +79,6 @@ export function ResourcesTabs({
           </motion.div>
         </AnimatePresence>
       </div>
-    </section>
+    </AccountPanel>
   );
 }

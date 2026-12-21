@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getAllProductsWithStats } from "@/lib/products";
 import { ProductCard } from "@/components/ProductCard";
+import { PurchaseCard } from "@/components/PurchaseCard";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { FreeMapsDiscordNote } from "@/components/FreeMapsDiscordNote";
 import { FreeMapsAccessBanner } from "@/components/FreeMapsAccessBanner";
@@ -43,20 +44,6 @@ function Section({ n, title, note, children }: { n: number | string; title: stri
 
 function Inert({ children }: { children: React.ReactNode }) {
   return <div className="pointer-events-none select-none">{children}</div>;
-}
-
-function PurchaseRow({ locked }: { locked: boolean }) {
-  return (
-    <li className="flex items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-[#fbfbff] px-5 py-4 dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-zinc-950 dark:text-zinc-50">Hollow Wharf</p>
-        <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">7 Dec 2026, 12:00 · Leave a review</p>
-      </div>
-      <span className={`inline-flex shrink-0 items-center px-4 py-2 text-sm font-semibold ${locked ? BUTTON_COLORS.secondary : BUTTON_COLORS.primary}`}>
-        {locked ? "How to download" : "Download"}
-      </span>
-    </li>
-  );
 }
 
 export default async function FreeMapsLab() {
@@ -118,15 +105,31 @@ export default async function FreeMapsLab() {
         </div>
       </Section>
 
-      <Section n={4} title="My purchases: предупреждение" note="Сверху вниз: Discord не привязан · вышел с сервера · ещё не проверяли · всё в порядке (плашки нет).">
+      <Section n={4} title="Purchases: предупреждение" note="Сверху вниз: Discord не привязан · вышел с сервера · ещё не проверяли · всё в порядке (плашки нет).">
         {[NOT_LINKED, LEFT, UNCHECKED, OK].map((a, i) => {
           const locked = !(a.linked && a.inGuild === true);
           return (
             <div key={i} className="mb-8">
               <FreeMapsAccessBanner access={a} />
-              <ul className={`${locked ? "mt-4" : "mt-0"} space-y-3`}>
-                <PurchaseRow locked={locked} />
-              </ul>
+              <Inert>
+                <ul className={`${locked ? "mt-4" : "mt-0"} max-w-xs`}>
+                  <PurchaseCard
+                    item={{
+                      productId: paid.id,
+                      title: paid.title,
+                      slug: paid.slug,
+                      image: paid.image,
+                      filePath: null,
+                      fileBlocked: false,
+                      purchasedAt: "2026-12-07T12:00:00Z",
+                      free: true,
+                    }}
+                    url="#"
+                    locked={locked}
+                    review={null}
+                  />
+                </ul>
+              </Inert>
             </div>
           );
         })}

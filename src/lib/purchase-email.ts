@@ -125,7 +125,7 @@ export function buildPurchaseEmail(input: PurchaseEmailInput): {
 <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin:0; padding:0; background-color:#eef0f4;">
-<div style="display:none; max-height:0; overflow:hidden; opacity:0;">Your files are in My purchases. Total paid ${escapeHtml(total)}.</div>
+<div style="display:none; max-height:0; overflow:hidden; opacity:0;">Your files are in Purchases. Total paid ${escapeHtml(total)}.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#eef0f4;">
 <tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%; max-width:600px; background-color:#fbfbff; border:1px solid #e4e4e7; border-radius:20px; overflow:hidden; font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
@@ -144,7 +144,7 @@ ${rows}
 </table>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;">
 <tr><td align="center" bgcolor="#f97316" style="border-radius:9999px;">
-<a href="${purchasesUrl}" style="display:inline-block; padding:14px 32px; font-size:15px; font-weight:700; color:#09090b; text-decoration:none; border-radius:9999px;">Download in My purchases</a>
+<a href="${purchasesUrl}" style="display:inline-block; padding:14px 32px; font-size:15px; font-weight:700; color:#09090b; text-decoration:none; border-radius:9999px;">Download in Purchases</a>
 </td></tr>
 </table>
 <p style="margin:0 0 8px; font-size:13px; line-height:1.6; color:#71717a;">Before paying you confirmed: “${escapeHtml(WAIVER_TEXT)}”</p>

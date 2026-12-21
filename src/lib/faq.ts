@@ -21,7 +21,7 @@ import { BASE_RATE } from "@/lib/pricing";
 // разошедшийся с калькулятором, хуже отсутствующего.
 
 /** Дата последней правки текста FAQ — показывается под вкладками. Правишь ответ — меняй. */
-export const FAQ_UPDATED = "17 November 2026";
+export const FAQ_UPDATED = "22 December 2026";
 
 export type FaqItem = {
   question: string;
@@ -188,7 +188,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         question: "Do I need an account to buy?",
         answer: [
-          "Yes. A purchase belongs to your account, which is what keeps it in My purchases so you can download it again at any time.",
+          "Yes. A purchase belongs to your account, which is what keeps it in Purchases so you can download it again at any time.",
         ],
       },
       {
@@ -200,7 +200,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         question: "When do I get the map?",
         answer: [
-          "Right after the payment goes through. The download is waiting in My purchases.",
+          "Right after the payment goes through. The download is waiting in Purchases.",
         ],
         link: { href: "/wiki/purchases-and-downloads", label: "Purchases and downloads" },
       },
@@ -224,14 +224,14 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         question: "Can I download a shop map again later?",
         answer: [
-          "Yes. Every purchase stays in My purchases, and you can download it as many times as you need.",
+          "Yes. Every purchase stays in Purchases, and you can download it as many times as you need.",
         ],
         link: { href: "/wiki/purchases-and-downloads", label: "Purchases and downloads" },
       },
       {
         question: "What if a map I bought is taken off the shop?",
         answer: [
-          "It stays in My purchases and you can still download it. Taking a map off the shop removes it from the catalogue, not from the people who bought it.",
+          "It stays in Purchases and you can still download it. Taking a map off the shop removes it from the catalogue, not from the people who bought it.",
         ],
       },
       {

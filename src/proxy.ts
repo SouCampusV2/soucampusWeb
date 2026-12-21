@@ -19,6 +19,31 @@ function sameHost(origin: string, host: string | null): boolean {
   }
 }
 
+// PostHog через свой домен (21.12, lib/posthog.ts).
+//
+// ⚠️ Раньше это были rewrites в next.config.ts, а они пересылают запрос КАК
+// ЕСТЬ, вместе с Cookie. Для браузера /ingest — наш домен, поэтому он
+// прикладывает куку сессии Supabase, и она уходила в чужой сервис с каждым
+// событием (аудит 22.12). Кука сессии — это вход в аккаунт без пароля.
+// В rewrites заголовок не убрать, поэтому пересылка живёт здесь.
+// Самому PostHog куки не нужны: номер посетителя он шлёт в теле события.
+function forwardToPostHog(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const path = pathname.slice("/ingest".length);
+  const host = path.startsWith("/static/") ? "eu-assets.i.posthog.com" : "eu.i.posthog.com";
+
+  const headers = new Headers(request.headers);
+  headers.delete("cookie");
+  headers.delete("authorization");
+  headers.set("host", host);
+
+  // Хост — константа, путь только дописывается: увести запрос на другой
+  // сервер адресом вида /ingest//evil.com нельзя.
+  return NextResponse.rewrite(new URL(`https://${host}${path}${search}`), {
+    request: { headers },
+  });
+}
+
 // Proxy — в Next 16 это бывший middleware (переименован, поведение то же;
 // см. node_modules/next/dist/docs/.../16-proxy.md). Файл один на проект,
 // лежит рядом с app/, функция называется proxy.
@@ -29,13 +54,18 @@ function sameHost(origin: string, host: string | null): boolean {
 // (её делают страницы/route handlers через createSupabaseServer), а
 // только поддержание cookie сессии свежей.
 export async function proxy(request: NextRequest) {
+  // ── События PostHog: /ingest/* → EU-облако, БЕЗ кук входа (22.12) ───
+  // Первым: ни сессия Supabase, ни гейт /welcome, ни правило косой черты
+  // этим запросам не нужны.
+  if (request.nextUrl.pathname.startsWith("/ingest/")) return forwardToPostHog(request);
+
   // ── Адрес с косой чертой на конце → без неё (21.12) ─────────────────
   //
   // Это делал сам Next, пока в next.config.ts не появился
   // skipTrailingSlashRedirect — он нужен PostHog (/ingest/e/), и выключает
   // правило для ВСЕГО сайта. Без него /about/ и /about стали бы двумя
   // страницами с одним текстом — для поиска это дубли. Поэтому правило
-  // возвращено здесь; /ingest сюда не доходит (matcher внизу).
+  // возвращено здесь; /ingest сюда не доходит (ветка выше).
   //
   // ⚠️ Адрес собирается из строки, а НЕ через request.nextUrl.clone():
   // NextURL помнит, что исходный путь был с косой чертой, и возвращает
@@ -181,8 +211,7 @@ export const config = {
   // На чём proxy НЕ запускается: статика Next, картинки, favicon. На
   // остальном — да, чтобы сессия обновлялась на любых страницах.
   matcher: [
-    // ingest — события PostHog (21.12): сессия Supabase им не нужна, а
-    // гейт /welcome увёл бы их запрос редиректом, и событие потерялось бы.
-    "/((?!_next/static|_next/image|favicon.ico|ingest/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // ⚠️ /ingest исключать нельзя (22.12): там снимаются куки входа.
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

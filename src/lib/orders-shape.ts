@@ -66,3 +66,34 @@ export function isFreshPurchase(purchasedAt: string, now: number): boolean {
   // с точки зрения человека, а не повод спрятать бейдж.
   return now - at < FRESH_PURCHASE_MS;
 }
+
+/** Колонки карты для карточки покупки — строка запроса рядом с её типом. */
+export const PURCHASE_VIEW_FIELDS = "slug, image_url, state, creator_active";
+
+export type PurchaseViewRow = {
+  slug: string | null;
+  image_url: string | null;
+  state: string;
+  creator_active: boolean;
+};
+
+/**
+ * Что из карты можно показать на /purchases: ссылку и обложку.
+ *
+ * Страница читает заказы служебным ключом, мимо RLS, и видит карту в
+ * любом состоянии, поэтому правило здесь:
+ *   • ссылка — только если карта на витрине, иначе она ведёт в 404;
+ *   • обложка — только у одобренной (live, hidden). У pending автор мог
+ *     уже подставить новую картинку, которую ещё никто не смотрел
+ *     (INVARIANTS п. 12), а suspended и deleted могли снять за саму картинку.
+ */
+export function purchaseView(
+  product: PurchaseViewRow | null | undefined
+): { slug: string | null; image: string | null } {
+  if (!product) return { slug: null, image: null };
+  const approved = product.state === "live" || product.state === "hidden";
+  return {
+    slug: product.state === "live" && product.creator_active ? product.slug : null,
+    image: approved ? product.image_url : null,
+  };
+}

@@ -7,6 +7,7 @@ import { Reorder, useDragControls } from "motion/react";
 import { ArrowUp, ArrowDown, DotsSixVertical } from "@phosphor-icons/react";
 import type { Project } from "@/lib/projects";
 import { readApiError } from "@/lib/api-error";
+import { ZoomImage } from "@/components/ZoomImage";
 import { INLINE_LINK, NEW_TAB } from "@/components/Button";
 import { PortfolioPublishButton } from "@/components/PortfolioPublishButton";
 
@@ -166,10 +167,14 @@ function PortfolioRow({
         </div>
       </div>
 
-      <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-900">
+      <ZoomImage
+        images={[project.image]}
+        title={project.title}
+        className="h-14 w-20 rounded-xl bg-zinc-100 dark:bg-zinc-900"
+      >
         {/* draggable=false: иначе браузер тащит саму картинку как файл. */}
         <Image src={project.image} alt="" fill sizes="80px" draggable={false} className="object-cover" />
-      </div>
+      </ZoomImage>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 font-semibold text-zinc-950 dark:text-zinc-50">
           <span className="truncate">{project.title}</span>

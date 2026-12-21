@@ -60,7 +60,7 @@ export default async function EditOwnMapPage({
           {/* Кружок слева от заголовка, в одном ряду, без подписи — как на
               странице карты и работы (24.11, просьба владельца). */}
           <div className="flex items-center gap-3 sm:gap-4">
-            <BackArrow href="/resources" label="Your resources" />
+            <BackArrow href="/resources" label="Resources" />
             <h1
               className={`${displayFont.className} text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl`}
             >
