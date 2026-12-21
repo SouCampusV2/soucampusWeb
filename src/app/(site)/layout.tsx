@@ -6,6 +6,7 @@ import { SiteFinale } from "@/components/SiteFinale";
 import { ViewTracker } from "@/components/ViewTracker";
 import { CartProvider } from "@/lib/cart-context";
 import { AnalyticsLoader } from "@/components/AnalyticsLoader";
+import { CookieConsent } from "@/components/CookieConsent";
 
 // Обвязка публичного сайта: навбар сверху, тарифы + футер снизу на каждой
 // странице. Живёт здесь, а не в корневом layout.tsx, именно ради группы
@@ -40,6 +41,7 @@ export default function SiteLayout({
         <ViewTracker />
         {/* PostHog — воронка покупки, без cookies (lib/posthog.ts). */}
         <AnalyticsLoader />
+        <CookieConsent />
         <Navbar />
         {children}
         {/* На месте бывших тарифов «Choose your plan» — финал страниц

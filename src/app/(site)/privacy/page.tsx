@@ -156,15 +156,19 @@ const SECTIONS: Section[] = [
       // баннер ниже остаётся правдой. Запись экрана выключена.
       {
         term: "How the shop is used",
-        text: "We see which steps people take in the shop (a map page, the cart, checkout, a finished order, a review) so we can fix where people get stuck. This runs on PostHog's servers in the EU, stores nothing in your browser and is forgotten when you close the tab. If you are signed in, these steps are linked to your account ID, never to your name or email. We do not record your screen. Your browser's Do Not Track setting turns it off.",
+        text: "We see which pages people open and which steps they take in the shop (a map page, the cart, checkout, a finished order, a review) so we can fix where people get stuck. This runs on PostHog's servers in the EU. By default it stores nothing in your browser and forgets you when you close the tab. If you are signed in, these steps are linked to your account ID, never to your name or email. We do not record your screen. Your browser's Do Not Track setting turns it off.",
+      },
+      {
+        term: "Only if you say yes: analytics cookies",
+        text: "A small banner asks whether PostHog may remember your browser between visits, so we can see that someone came back days later to buy a map. Accept and PostHog stores an ID in a cookie and in local storage for up to a year. Decline and nothing is stored, the site works exactly the same. Your choice itself is kept in local storage so we don't ask again. Change your mind any time with Cookie settings at the bottom of every page; declining after accepting deletes what PostHog stored.",
       },
       {
         term: "No cross-site tracking",
         text: "Nothing follows you off this site. No advertising pixels, no third-party trackers, no data broker.",
       },
       {
-        term: "No cookie banner, and why",
-        text: "Because there is nothing here to consent to: one first-party cookie used solely to measure our own audience, with no data passed onward. That is the narrow case regulators accept without a banner. If that ever changes, a banner appears with it.",
+        term: "Why the banner only asks about analytics",
+        text: "Our own visitor cookie above measures only our audience and passes nothing onward, the narrow case regulators accept without consent. Remembering you across visits in PostHog goes further, so that part waits for your yes.",
       },
     ],
   },
@@ -254,7 +258,7 @@ const SECTIONS: Section[] = [
       { term: "Stripe", text: "Payments." },
       {
         term: "PostHog",
-        text: "Shop usage statistics, hosted in the EU, with no cookies (see How we count visits).",
+        text: "Shop usage statistics, hosted in the EU; cookies only if you accept them (see How we count visits).",
       },
       {
         term: "Hostinger",

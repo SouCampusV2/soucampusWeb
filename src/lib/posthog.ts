@@ -1,5 +1,14 @@
 import type { PostHog } from "posthog-js";
 
+// ⚠️ С 21.12 (вечер) — С БАННЕРОМ СОГЛАСИЯ, решение владельца: «пришёл в
+// понедельник, купил в четверг» видно только с cookie, а cookie — только
+// с согласия. Поэтому два режима:
+//   — по умолчанию и после Decline — как описано ниже, без cookies;
+//   — после Accept — persistence "localStorage+cookie": PostHog узнаёт
+//     человека при следующих визитах.
+// Сам выбор лежит в localStorage (CONSENT_KEY) — память о согласии
+// согласия не требует. Переключение — setConsent, баннер — CookieConsent.
+//
 // Аналитика поведения — PostHog (2026-12-21, воронка покупки: порядок
 // владельца 12.12, «страница карты → в корзину → оплата → успех»).
 //
@@ -31,6 +40,29 @@ import type { PostHog } from "posthog-js";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 
+/** Аналитика вообще включена (ключ задан). Без неё и баннер не нужен. */
+export const ANALYTICS_ENABLED = Boolean(KEY);
+
+export type Consent = "accept" | "decline";
+const CONSENT_KEY = "sc-analytics-consent";
+/** Событие окна: «открой баннер снова» (ссылка Cookie settings в футере). */
+export const CONSENT_OPEN_EVENT = "sc-consent-open";
+/** Событие окна: «выбор записан» — баннер перечитывает его. */
+export const CONSENT_CHANGE_EVENT = "sc-consent-change";
+
+export function readConsent(): Consent | null {
+  try {
+    const v = window.localStorage.getItem(CONSENT_KEY);
+    return v === "accept" || v === "decline" ? v : null;
+  } catch {
+    // Хранилище закрыто (приватный режим, запрет в браузере) — значит,
+    // и cookies PostHog туда не лягут: считаем «не решил».
+    return null;
+  }
+}
+
+const COOKIE_PERSISTENCE = "localStorage+cookie" as const;
+
 let loading: Promise<PostHog | null> | null = null;
 
 export function loadAnalytics(): Promise<PostHog | null> {
@@ -42,7 +74,7 @@ export function loadAnalytics(): Promise<PostHog | null> {
           api_host: "/ingest",
           ui_host: "https://eu.posthog.com",
           // См. шапку: ничего не храним в браузере.
-          persistence: "memory",
+          persistence: readConsent() === "accept" ? COOKIE_PERSISTENCE : "memory",
           // Профиль человека — только у вошедших (identify). Анонимы —
           // просто события, без карточки «посетитель №…».
           person_profiles: "identified_only",
@@ -69,6 +101,29 @@ export function loadAnalytics(): Promise<PostHog | null> {
       });
   }
   return loading;
+}
+
+/**
+ * Записать выбор и сразу переключить PostHog. Отказ после согласия
+ * стирает то, что PostHog уже положил в браузер (reset чистит его cookie
+ * и localStorage), и возвращает режим «только в памяти».
+ */
+export async function setConsent(choice: Consent): Promise<void> {
+  const before = readConsent();
+  try {
+    window.localStorage.setItem(CONSENT_KEY, choice);
+  } catch {
+    // Не сохранилось — баннер спросит снова в следующий раз. Не беда.
+  }
+  window.dispatchEvent(new Event(CONSENT_CHANGE_EVENT));
+  const posthog = await loadAnalytics();
+  if (!posthog) return;
+  if (choice === "accept") {
+    posthog.set_config({ persistence: COOKIE_PERSISTENCE });
+  } else if (before === "accept") {
+    posthog.reset();
+    posthog.set_config({ persistence: "memory" });
+  }
 }
 
 /** События воронки и не только. Имена — в одном месте, чтобы не разъехались. */
