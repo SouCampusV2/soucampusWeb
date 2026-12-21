@@ -18,6 +18,7 @@ import { useCart, type CartItem } from "@/lib/cart-context";
 import { useIsAvailable } from "@/components/CartAvailability";
 import { FreeMapsDiscordNote } from "@/components/FreeMapsDiscordNote";
 import { useUser } from "@/lib/useUser";
+import { track } from "@/lib/posthog";
 import {
   Button,
   BUTTON_COLORS,
@@ -180,6 +181,11 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
       // Убираем только полученное: недоступные остаются, пока человек
       // не уберёт их сам.
       if (data?.claimed) {
+        void track(
+          "free_map_claimed",
+          { slugs: available.map((i) => i.slug), via: "cart" },
+          { userId: user.id }
+        );
         available.forEach((i) => removeItem(i.slug));
         router.push("/purchases");
         return;
@@ -189,6 +195,12 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
       if (typeof url !== "string" || !url.startsWith("https://")) {
         throw new Error("checkout returned no url");
       }
+      // Шаг воронки перед уходом на Stripe (разбор — lib/posthog.ts).
+      await track(
+        "checkout_started",
+        { slugs: available.map((i) => i.slug), total_cents: totalCents, via: "cart" },
+        { userId: user.id, beforeLeave: true }
+      );
       window.location.assign(url);
     } catch (e) {
       console.error("Не удалось начать оплату:", e);

@@ -25,6 +25,9 @@ import { WAIVER_TEXT } from "@/lib/legal";
 import { getAllProductsWithStats } from "@/lib/products";
 import { getDiscordAccess, type DiscordAccess } from "@/lib/discord-access";
 import { DiscordAfterPurchase, latestFreeMaps } from "@/components/DiscordAfterPurchase";
+import { readUserRatings } from "@/lib/ratings";
+import { ReviewButton } from "@/components/RatingStars";
+import { TrackOnMount } from "@/components/AnalyticsLoader";
 
 // Страница персональная (у каждого свой session_id в адресе) — кэшировать
 // и предсобирать нечего, рендерится на каждый запрос.
@@ -203,7 +206,10 @@ export default async function SuccessPage({
 
   // Блок «заходи в Discord» (07.12). Оба чтения — не повод ронять страницу
   // после оплаты: сбой витрины — блок без карт, сбой Discord — приглашение.
-  const [freeMaps, discordAccess] = await Promise.all([
+  // Свои отзывы — чтобы у уже оценённой карты (купил второй раз, вернулся
+  // на страницу) кнопка звалась «Edit review» и открывалась с текстом.
+  // Сбой — просто пусто: кнопка всё равно работает, отзыв перезапишется.
+  const [freeMaps, discordAccess, userRatings] = await Promise.all([
     getAllProductsWithStats()
       .then((all) => latestFreeMaps(all))
       .catch((err) => {
@@ -214,11 +220,26 @@ export default async function SuccessPage({
       console.error("[success] Discord:", err instanceof Error ? err.message : err);
       return null;
     }),
+    readUserRatings(supabase, viewer!.id).catch(
+      (): Awaited<ReturnType<typeof readUserRatings>> => new Map()
+    ),
   ]);
 
   return (
     <main className="w-full mx-auto max-w-6xl flex-1 px-6 py-16 sm:py-28">
       <ClearCartOnSuccess />
+      {/* Последний шаг воронки. userId склеивает его с шагами до Stripe
+          (разбор — lib/posthog.ts). */}
+      <TrackOnMount
+        event="purchase_completed"
+        userId={viewer!.id}
+        props={{
+          order_ref: sessionId!.slice(-8),
+          total_cents: order.items.reduce((sum, i) => sum + i.priceCents, 0),
+          currency: order.currency,
+          items: order.items.length,
+        }}
+      />
       <div className="mx-auto max-w-2xl">
         <h1 className="text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
           Thank you! 🎉
@@ -242,12 +263,23 @@ export default async function SuccessPage({
                 <p className="font-semibold text-zinc-950 dark:text-zinc-50">
                   {item.title}
                 </p>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                <div className="mt-1 flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
                   {(item.priceCents / 100).toLocaleString("en-US", {
                     style: "currency",
                     currency: order.currency,
                   })}
-                </p>
+                  {/* Просьба об отзыве (21.12, порядок владельца 12.12):
+                      то же окно, что в My purchases. Отзыв под картой
+                      видит следующий покупатель, и он же уходит в разметку
+                      для поиска (звёзды в выдаче, lib/json-ld.ts). */}
+                  <span className="text-zinc-300 dark:text-zinc-700">·</span>
+                  <ReviewButton
+                    productId={item.productId}
+                    title={item.title}
+                    initial={userRatings.get(item.productId) ?? null}
+                    label="Review this map"
+                  />
+                </div>
               </div>
               {item.downloadUrl ? (
                 // native: обычный <a> — см. проп в Button.tsx.
@@ -278,6 +310,12 @@ export default async function SuccessPage({
             немедленную выдачу и потерял право на отзыв, — повторяем здесь
             те же слова, что были у галочки. Бесплатные заказы сюда не
             приходят вовсе. */}
+        <p className="mt-6 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+          Played it already? A short review shows up on the map page and
+          helps other players pick. You can also write it later from My
+          purchases.
+        </p>
+
         <p className="mt-10 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
           At checkout you agreed: “{WAIVER_TEXT}” Faulty files are fixed or
           refunded, see the{" "}

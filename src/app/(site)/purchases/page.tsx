@@ -33,12 +33,25 @@ export const dynamic = "force-dynamic";
 // пункт меню «My purchases» вёл на страницу, где покупки были третьим
 // блоком сверху. Профиль теперь редактируется в /settings, свои карты —
 // в /resources, здесь только купленное.
-export default async function PurchasesPage() {
+export default async function PurchasesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ review?: string }>;
+}) {
+  // ?review=<id карты> — из письма о покупке (21.12): окно отзыва на эту
+  // карту открывается само. Чужой или выдуманный id ни на что не влияет —
+  // он сравнивается только со своими покупками ниже.
+  const { review: reviewProductId } = await searchParams;
   const supabase = await createSupabaseServer();
   const user = await getCurrentUser(supabase);
 
   if (!user) {
-    redirect("/login?next=/purchases");
+    // Вход не должен терять просьбу об отзыве: письмо открывают и там,
+    // где человек ещё не вошёл.
+    const next = reviewProductId
+      ? `/purchases?review=${encodeURIComponent(reviewProductId)}`
+      : "/purchases";
+    redirect(`/login?next=${encodeURIComponent(next)}`);
   }
 
   // Ссылка на скачивание — наш обработчик, а не подписанный адрес
@@ -138,6 +151,7 @@ export default async function PurchasesPage() {
                         productId={item.productId}
                         title={item.title}
                         initial={userRatings.get(item.productId) ?? null}
+                        autoOpen={item.productId === reviewProductId}
                       />
                     </div>
                   </div>

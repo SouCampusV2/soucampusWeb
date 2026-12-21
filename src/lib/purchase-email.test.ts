@@ -49,6 +49,29 @@ describe("buildPurchaseEmail", () => {
   });
 });
 
+describe("review request", () => {
+  it("one map: the link opens the review window for that map", () => {
+    const mail = buildPurchaseEmail({
+      ...base,
+      items: [{ title: "Hollow Wharf", priceCents: 300, quantity: 1, productId: "p-1" }],
+    });
+    expect(mail.text).toContain("https://soucampus.online/purchases?review=p-1");
+    expect(mail.html).toContain("/purchases?review=p-1");
+  });
+
+  it("several maps: the link goes to My purchases", () => {
+    const mail = buildPurchaseEmail({
+      ...base,
+      items: [
+        { title: "A", priceCents: 100, quantity: 1, productId: "a" },
+        { title: "B", priceCents: 200, quantity: 1, productId: "b" },
+      ],
+    });
+    expect(mail.text).not.toContain("?review=");
+    expect(mail.html).toContain("Review your maps");
+  });
+});
+
 describe("helpers", () => {
   it("formats euros", () => {
     expect(formatMoney(1990, "eur")).toBe("€19.90");

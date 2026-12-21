@@ -21,17 +21,7 @@
 - [ ] Нужен ли НДС физлицу в Эстонии при продаже карт покупателям из ЕС, с
       какой суммы, влияет ли на цену (`docs/BUSINESS.md` § 10.3). Платежи
       уже живые, поэтому вопрос не «до», а «как можно скорее». Не
-      подтверждено.
-
-### 2. Телеграм-отчёт не доходит — двух секретов нет
-
-- [ ] ⚠️ **Перевыпустить токен бота** у @BotFather: старый лежал открытым
-      текстом в промпте routine и в переписке.
-- [ ] GitHub → Settings → Secrets and variables → Actions:
-      `TELEGRAM_BOT_TOKEN` (новый) и `TELEGRAM_CHAT_ID` = `1092351768`.
-- [ ] Проверить: Actions → «Send weekly report to Telegram» → Run workflow.
-- [ ] Выключить диагностическую routine «Telegram heartbeat» на
-      https://claude.ai/code/routines (еженедельную **не трогать**).
+      подтверждено. Владелец 12.12: «возможно, сделаю».
 
 ### 3. Hostinger — два вопроса в поддержку
 
@@ -45,29 +35,13 @@
 ### 4. Supabase → Authentication → URL Configuration, обе базы
 
 Supabase при несовпадении адреса **молча** подставляет Site URL.
+Владелец 12.12: кажется, что-то подобное уже добавлял — **сверить вместе**,
+открыв обе базы, прежде чем добавлять заново.
 
 - [ ] Маска `/auth/callback**` со звёздочками.
 - [ ] `http://localhost:3000/auth/callback` и `http://localhost:3001/auth/callback`.
 - [ ] В preview-проекте:
       `https://soucampus-builds-git-dev-sou-campus.vercel.app/auth/callback**`.
-
-### 5. Vercel: место под деплои (75% от 10 ГБ, письмо 06.09)
-
-Это накопленные деплои, не трафик: каждый пуш в `dev` хранит сборку с
-`public/` целиком.
-
-- [ ] Сейчас: Vercel → Deployments → удалить старые preview.
-- [ ] По-настоящему — задача на код: увести `public/portfolio` в Supabase
-      Storage. Скажи, когда браться.
-
-### 6. Настоящие прод-ключи в `.env.local`
-
-Сейчас обе пары ведут в preview, поэтому `check:guards --prod` и
-`check:limits --prod` прод не проверяют (скрипт отказывается, а не врёт).
-
-- [ ] Без суффикса — прод `pogwmoyrpaxxwkwhzjcv`, с `_PREVIEW` — preview
-      `gmspmvnrzavxcbiqlhob`. ⚠️ Тогда и `npm run dev` пойдёт в прод — держать
-      прод-пару только на время прогона.
 
 ### 7. Пересчитать заказы и заказчиков
 
@@ -95,9 +69,34 @@ Supabase при несовпадении адреса **молча** подст�
 - [ ] Свой (админский) аккаунт → отказ «site owner's account can't be
       deleted» — можно проверить на проде, ничего не удаляется.
 
+### 17. Stripe на preview: тестовый ключ (21.12)
+
+Чекаут на preview падал «Не задан STRIPE_SECRET_KEY»: в Vercel ключ только у
+Production (с перехода на живые платежи 24.11). Stripe → Test mode →
+Developers → API keys → Secret key `sk_test_…` → Vercel → Environment
+Variables → `STRIPE_SECRET_KEY` **только Preview** → Redeploy `dev`.
+
+### 18. PostHog: проект и ключ (21.12)
+
+Код в `dev` (`src/lib/posthog.ts`), без ключа ничего не делает.
+1. https://eu.posthog.com — регистрация, регион **EU** (не US: в /privacy
+   написано «в ЕС»).
+2. Project settings → **Project API key** (`phc_…`).
+3. Vercel → Environment Variables → `NEXT_PUBLIC_POSTHOG_KEY`, Production
+   **и** Preview → Redeploy.
+4. PostHog → Settings → Session replay — оставить выключенным.
+5. Product analytics → New insight → **Funnel**: `$pageview` (URL содержит
+   `/marketplace/`) → `add_to_cart` → `checkout_started` →
+   `purchase_completed`. Фильтр `$host` отделяет preview от прода.
+
 ## 🟢 Закрытые
 
 Подробности до 28.11 — в архивном снимке.
+
+- **12.12 — снято владельцем:** Телеграм-отчёт и перевыпуск токена бота
+  (бывший п. 2, «давно пофикшено»); место под деплои Vercel (бывший п. 5,
+  Vercel сам чистит старые деплои, новые ставятся); прод-ключи в
+  `.env.local` для `--prod`-проверок (бывший п. 6, не нужно).
 
 - **07.12 — S-18 (п. 11)** пройден владельцем на preview давно (картинка в
   галерее и в описании → очередь, файл раз в неделю) — закрыт.

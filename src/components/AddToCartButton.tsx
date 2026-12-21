@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle, Info, ShoppingCartSimple, Lightning, DownloadSimple } from "@phosphor-icons/react";
 import { Button, TERTIARY_UNDERLINE } from "@/components/Button";
 import { useCart, type CartItem } from "@/lib/cart-context";
+import { track } from "@/lib/posthog";
 import { readApiError } from "@/lib/api-error";
 import { createSupabaseBrowser } from "@/lib/supabase-browser";
 import { WaiverCheckbox } from "@/components/WaiverCheckbox";
@@ -53,6 +54,7 @@ export function AddToCartButton({
   creatorId?: string | null;
 }) {
   const { items, addItem } = useCart();
+  const viewerId = useRef<string | null>(null);
   // Счётчик добавлений: новый key у иконки корзины перезапускает её
   // анимацию «подпрыгнуть и покачаться» на каждое добавление (24.11).
   const [bump, setBump] = useState(0);
@@ -100,6 +102,8 @@ export function AddToCartButton({
         data: { session },
       } = await supabase.auth.getSession();
       let result: Ownership = "no";
+      // Для аналитики: к кому привязать шаги перед уходом на Stripe.
+      viewerId.current = session?.user.id ?? null;
       if (session && creatorId && session.user.id === creatorId) {
         result = "own";
       } else if (session) {
@@ -165,6 +169,7 @@ export function AddToCartButton({
     }
 
     addItem(product);
+    void track("add_to_cart", { slug: product.slug, price_cents: product.priceCents });
     setBump((n) => n + 1);
     setNotice({
       tone: "success",
@@ -261,6 +266,11 @@ export function AddToCartButton({
       // Уводим в «My purchases» — там же, где лежат все остальные карты
       // человека, и там же работает уже проверенная выдача файла.
       if (data?.claimed) {
+        await track(
+          "free_map_claimed",
+          { slugs: [product.slug], via: "buy_now" },
+          { userId: viewerId.current, beforeLeave: true }
+        );
         window.location.assign("/purchases");
         return;
       }
@@ -272,6 +282,13 @@ export function AddToCartButton({
       if (typeof url !== "string" || !url.startsWith("https://")) {
         throw new Error("checkout returned no url");
       }
+      // Шаг воронки перед уходом на Stripe. Привязка к аккаунту склеивает
+      // его со страницей успеха — разбор в lib/posthog.ts.
+      await track(
+        "checkout_started",
+        { slugs: [product.slug], total_cents: product.priceCents, via: "buy_now" },
+        { userId: viewerId.current, beforeLeave: true }
+      );
       window.location.assign(url);
     } catch (e) {
       console.error("Не удалось начать оплату:", e);

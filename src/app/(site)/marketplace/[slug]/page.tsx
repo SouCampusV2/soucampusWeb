@@ -33,6 +33,9 @@ import { MapPrice } from "@/components/MapPrice";
 import { CreatorCard } from "@/components/CreatorCard";
 import { SimilarMaps } from "@/components/SimilarMaps";
 import { FreeMapReview } from "@/components/RatingStars";
+import { JsonLd } from "@/components/JsonLd";
+import { buildBreadcrumbJsonLd, buildProductJsonLd } from "@/lib/json-ld";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Одна карта — один поход в базу за рендер.
 //
@@ -75,12 +78,25 @@ export async function generateMetadata({
   const product = await getProductOnce(slug);
   if (!product) return { title: "Not found" };
 
-  const description = `${product.summary} ${product.price}, instant download.`;
+  // Заголовок и описание под поиск (21.12). Голое «Hollow Wharf» ничего
+  // не говорит человеку в выдаче: ищут «minecraft map …», и именно эти
+  // слова Google подсвечивает жирным. Шаблон из layout допишет
+  // « · SouCampus builds».
+  //
+  // Цена словами — как на странице (MapPrice): бесплатная — «Free», карта
+  // с BuiltByBit без цены — «на BuiltByBit», а не «€0.00».
+  const priceText = isFreeMap(product.priceCents, product.buyUrl)
+    ? "Free"
+    : product.buyUrl && product.priceCents === 0
+      ? "Available on BuiltByBit"
+      : product.price;
+  const delivery = product.buyUrl ? "" : ", instant download";
+  const description = `${product.summary} ${priceText} Minecraft map${delivery}.`;
 
   // og:image — фото самого товара, как у страниц работ: ссылка в Discord
   // показывает реальный билд, а не брендовую заглушку.
   return {
-    title: product.title,
+    title: `${product.title} — Minecraft Map`,
     description,
     alternates: { canonical: `/marketplace/${product.slug}` },
     openGraph: {
@@ -167,11 +183,43 @@ export default async function ProductPage({
   const ratingCount = stats?.ratingCount ?? 0;
   const salesCount = stats?.salesCount ?? 0;
 
+  // Разметка для поиска — из тех же чисел, что видны на странице: рейтинг
+  // под названием, отзывы под описанием, цена в карточке покупки. Разбор
+  // — в lib/json-ld.ts (buildProductJsonLd).
+  const jsonLd = buildProductJsonLd(
+    {
+      slug: product.slug,
+      title: product.title,
+      summary: product.summary,
+      images: product.images?.length ? product.images : [product.image],
+      priceCents: product.priceCents,
+      currency: product.currency,
+      buyUrl: product.buyUrl,
+      creatorName: creator?.username ?? null,
+      rating,
+      ratingCount,
+      reviews,
+    },
+    SITE_URL,
+    SITE_NAME
+  );
+
   return (
     // Сверху отступ меньше, чем снизу (27.09, замечание владельца):
     // py-28 давал 112px пустоты между навбаром и названием — страница
     // начиналась «где-то ниже». Низ оставлен прежним, там футер.
     <main className={`w-full mx-auto max-w-[120rem] flex-1 px-6 pb-16 sm:px-10 sm:pb-28 lg:px-16 xl:px-24 2xl:px-[120px] ${PAGE_TOP}`}>
+      <JsonLd data={jsonLd} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: "Home", path: "/" },
+            { name: "Marketplace", path: "/marketplace" },
+            { name: product.title, path: `/marketplace/${product.slug}` },
+          ],
+          SITE_URL
+        )}
+      />
       {/* Стрелка «назад» — слева от названия, а не отдельной строкой
           «All products» над ним (27.09, просьба владельца): строка съедала
           ещё полсотни пикселей сверху. Название, короткое описание и

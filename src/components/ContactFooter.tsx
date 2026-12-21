@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CookieSettingsButton } from "@/components/CookieConsent";
+import { ANALYTICS_ENABLED } from "@/lib/posthog";
 import { Unbounded } from "next/font/google";
 import {
   DiscordLogo,
@@ -231,6 +233,11 @@ export function ContactFooter() {
                     Privacy Policy
                   </Link>
                 </li>
+                {/* Передумать про cookies аналитики (21.12). Без ключа
+                    PostHog строки нет — спрашивать не о чем. */}
+                {ANALYTICS_ENABLED && (<li>
+                  <CookieSettingsButton className="inline-block cursor-pointer transition-colors hover:text-zinc-950 pointer-coarse:py-1.5 dark:hover:text-zinc-50" />
+                </li>)}
               </ul>
             </div>
           </div>

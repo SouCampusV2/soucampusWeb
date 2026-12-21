@@ -89,9 +89,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ? []
       : [
           { url: `${SITE_URL}/marketplace`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.8 },
+          // lastModified — настоящая дата правки карты (21.12), а не «сейчас»:
+          // поисковик по ней решает, перечитывать ли страницу. «Сейчас» у
+          // всех карт на каждый запрос значило бы «всё поменялось всегда»,
+          // и этому сигналу он перестаёт верить.
           ...products.map((p) => ({
             url: `${SITE_URL}/marketplace/${p.slug}`,
-            lastModified: now,
+            lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
             changeFrequency: "monthly" as const,
             priority: 0.7,
           })),
