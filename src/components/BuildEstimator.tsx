@@ -173,6 +173,54 @@ function CurrencyDropdown({
   );
 }
 
+const MAX_SIZE = 2000;
+const SIZE_STEP = 10;
+
+// Поле размера. Пока человек печатает, показываем ровно то, что он набрал
+// (draft), а в расчёт отдаём только готовое число: раньше стёртое поле тут
+// же становилось «1», и вместо 200 выходило 1200. Ушёл из поля — черновик
+// сбрасывается, видно число, по которому посчитана цена.
+//
+// Стрелки шагают по 10: по одному блоку посетители жали их десятками раз
+// (PostHog, 22.12). ⚠️ min — это ещё и начало отсчёта шагов: при min={1}
+// стрелка вверх от 100 дала бы 101. Набрать руками можно и меньше десяти.
+function SizeInput({
+  value,
+  onChange,
+  label,
+}: {
+  value: number;
+  onChange: (size: number) => void;
+  label: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const handleChange = (raw: string) => {
+    if (raw === "") {
+      setDraft("");
+      return;
+    }
+    const typed = Number(raw);
+    setDraft(typed > MAX_SIZE ? String(MAX_SIZE) : raw);
+    onChange(Math.min(MAX_SIZE, Math.max(1, Math.round(typed))));
+  };
+
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={SIZE_STEP}
+      max={MAX_SIZE}
+      step={SIZE_STEP}
+      value={draft ?? value}
+      onChange={(e) => handleChange(e.target.value)}
+      onBlur={() => setDraft(null)}
+      className="w-full bg-transparent text-lg font-semibold text-zinc-950 outline-none dark:text-zinc-50"
+      aria-label={label}
+    />
+  );
+}
+
 export function BuildEstimator() {
   const [width, setWidth] = useState(100);
   const [height, setHeight] = useState(100);
@@ -187,8 +235,6 @@ export function BuildEstimator() {
 
   const rate = rates[currency] ?? 1;
   const displayedPrice = Math.round(priceEur * rate);
-
-  const clampSize = (n: number) => Math.min(2000, Math.max(1, n));
 
   return (
     <div className="relative mx-auto max-w-md rounded-3xl border border-white/50 bg-[#fbfbff]/20 p-6 shadow-lg shadow-zinc-950/5 backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-900/30 sm:p-8">
@@ -208,27 +254,11 @@ export function BuildEstimator() {
       <div className="mt-2 flex items-center gap-3">
         <div className="flex flex-1 items-center gap-2 rounded-full bg-[#fbfbff] px-5 py-3 dark:bg-zinc-950">
           <Ruler size={18} className="shrink-0 text-zinc-400" />
-          <input
-            type="number"
-            min={1}
-            max={2000}
-            value={width}
-            onChange={(e) => setWidth(clampSize(Number(e.target.value) || 1))}
-            className="w-full bg-transparent text-lg font-semibold text-zinc-950 outline-none dark:text-zinc-50"
-            aria-label="Width in blocks"
-          />
+          <SizeInput value={width} onChange={setWidth} label="Width in blocks" />
         </div>
         <span className="text-zinc-400">×</span>
         <div className="flex flex-1 items-center gap-2 rounded-full bg-[#fbfbff] px-5 py-3 dark:bg-zinc-950">
-          <input
-            type="number"
-            min={1}
-            max={2000}
-            value={height}
-            onChange={(e) => setHeight(clampSize(Number(e.target.value) || 1))}
-            className="w-full bg-transparent text-lg font-semibold text-zinc-950 outline-none dark:text-zinc-50"
-            aria-label="Height in blocks"
-          />
+          <SizeInput value={height} onChange={setHeight} label="Height in blocks" />
         </div>
       </div>
 

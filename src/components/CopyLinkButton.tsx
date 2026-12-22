@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, LinkSimple } from "@phosphor-icons/react";
 import { BUTTON_COLORS, BUTTON_PILL } from "@/components/Button";
+import { discordShareUrl } from "@/lib/share";
 
 // «Copy link» на странице работы и поста — чтобы кинуть адрес в Discord
 // и получить карточку (src/lib/share.ts).
@@ -13,6 +14,7 @@ import { BUTTON_COLORS, BUTTON_PILL } from "@/components/Button";
 //
 // Путь приходит пропом, а не из location.pathname: в адресе мог остаться
 // хвост (?from=home, #якорь), и в Discord он уехал бы вместе со ссылкой.
+// Свой хвост — метку источника — дописывает discordShareUrl.
 
 const RESET_MS = 2000;
 
@@ -28,7 +30,7 @@ export function CopyLinkButton({ path }: { path: string }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${path}`);
+      await navigator.clipboard.writeText(discordShareUrl(window.location.origin, path));
       setState("copied");
     } catch {
       // Буфер обмена недоступен (не https, запрет браузера) — говорим об
