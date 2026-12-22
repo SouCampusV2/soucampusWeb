@@ -47,7 +47,7 @@ const CONTROLLER = {
   detail: "an individual based in Estonia",
 };
 
-const LAST_UPDATED = "22 December 2026";
+const LAST_UPDATED = "23 December 2026";
 
 
 export const metadata: Metadata = {
@@ -156,7 +156,7 @@ const SECTIONS: Section[] = [
       // баннер ниже остаётся правдой. Запись экрана выключена.
       {
         term: "How the shop is used",
-        text: "We see which pages people open and which steps they take in the shop (a map page, the cart, checkout, a finished order, a review) so we can fix where people get stuck. This runs on PostHog's servers in the EU. By default it stores nothing in your browser and forgets you when you close the tab. If you are signed in, these steps are linked to your account ID, never to your name or email. We do not record your screen. Your browser's Do Not Track setting turns it off.",
+        text: "We see which pages people open and which steps they take in the shop (a map page, the cart, checkout, a finished order, a review), along with where on a page people click, move the mouse and how far they scroll, so we can fix where people get stuck. This runs on PostHog's servers in the EU. By default it stores nothing in your browser and forgets you when you close the tab. If you are signed in, this is linked to your account ID, never to your name or email. We do not record your screen. Your browser's Do Not Track setting turns it off.",
       },
       {
         term: "Only if you say yes: analytics cookies",
