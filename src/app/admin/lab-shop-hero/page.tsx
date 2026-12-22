@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getAllProductsWithStats } from "@/lib/products";
 import { ShopHeroLab } from "./Lab";
 
-// Лаборатория 22.12: первый экран магазина с бегающей лисой.
+// Лаборатория 22.12: первый экран магазина в 3D: лавка, стена из блоков, стол картографа.
 // Только для админа (гейт в admin/layout). Снести после выбора.
 
 export const metadata: Metadata = { title: "Lab: shop hero", robots: { index: false } };
