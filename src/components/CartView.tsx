@@ -272,7 +272,7 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
               <button
                 type="button"
                 onClick={restore}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 font-semibold text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 font-semibold text-orange-650 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500"
               >
                 <ArrowCounterClockwise size={14} weight="bold" />
                 Undo
@@ -340,7 +340,7 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
               Bought something already?{" "}
               <Link
                 href="/purchases"
-                className="font-semibold text-orange-500 underline decoration-2 underline-offset-2 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500"
+                className="font-semibold text-orange-650 underline decoration-2 underline-offset-2 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500"
               >
                 Your downloads live here
               </Link>
@@ -610,7 +610,7 @@ export function CartView({ stripeTestMode }: { stripeTestMode: boolean }) {
                       Something wrong with a file?{" "}
                       <Link
                         href="/support"
-                        className="font-semibold text-orange-500 underline decoration-2 underline-offset-2 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500"
+                        className="font-semibold text-orange-650 underline decoration-2 underline-offset-2 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500"
                       >
                         We&apos;ll sort it out
                       </Link>

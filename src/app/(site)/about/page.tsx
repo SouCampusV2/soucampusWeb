@@ -228,7 +228,7 @@ export default function AboutPage() {
                       фиолетового; border-image не дружит со скруглением, отсюда
                       тоже квадратные углы. */}
                   <div className="border-2 border-transparent bg-[#fbfbff] px-4 py-3 [border-image:linear-gradient(var(--color-blue-500),var(--color-blue-700))_1] sm:px-5 sm:py-4 dark:bg-zinc-950">
-                    <p className="text-sm font-semibold text-lime-600 dark:text-lime-400">
+                    <p className="text-sm font-semibold text-lime-650 dark:text-lime-400">
                       {item.age}: advancement made!
                     </p>
                     <h3 className="mt-1 text-lg font-semibold text-zinc-950 dark:text-zinc-50">

@@ -44,8 +44,8 @@ const DEFAULT_CARD_WIDTH = 340;
 // шаг вниз (600/700), тёмная идёт по общему правилу.
 const ACCENT_BUTTON: Record<Accent, string> = {
   orange:
-    "text-orange-500 underline decoration-2 underline-offset-4 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500",
-  lime: "text-lime-600 underline decoration-2 underline-offset-4 hover:text-lime-700 dark:text-lime-400 dark:hover:text-lime-500",
+    "text-orange-650 underline decoration-2 underline-offset-4 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-500",
+  lime: "text-lime-650 underline decoration-2 underline-offset-4 hover:text-lime-700 dark:text-lime-400 dark:hover:text-lime-500",
 };
 
 // Отзывы приходят пропсом, а не импортом массива: компонент клиентский

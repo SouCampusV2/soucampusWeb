@@ -116,7 +116,7 @@ export function RecentProjects({ projects }: { projects: Project[] }) {
         <Link
           href="/portfolio"
           data-page-transition="true"
-          className="group relative inline-flex h-12 items-center gap-3 rounded-full border-2 border-orange-500 px-7 font-semibold text-orange-600 transition-colors hover:bg-orange-500 hover:text-zinc-950 active:scale-95 dark:border-orange-400 dark:text-orange-400 dark:hover:bg-orange-400 dark:hover:text-zinc-950 sm:h-14"
+          className="group relative inline-flex h-12 items-center gap-3 rounded-full border-2 border-orange-500 px-7 font-semibold text-orange-650 transition-colors hover:bg-orange-500 hover:text-zinc-950 active:scale-95 dark:border-orange-400 dark:text-orange-400 dark:hover:bg-orange-400 dark:hover:text-zinc-950 sm:h-14"
         >
           See the whole portfolio
           <span className="relative">

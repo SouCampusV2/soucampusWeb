@@ -42,7 +42,7 @@ export default async function WelcomePage() {
       <section className="relative mx-auto max-w-6xl pb-8 pt-10 sm:pt-20 sm:pb-12">
         <PageGlow color="rgba(251,146,60,0.35)" />
         <div className="mx-auto max-w-md">
-          <span className="text-sm font-semibold text-orange-500">
+          <span className="text-sm font-semibold text-orange-650 dark:text-orange-500">
             Almost there
           </span>
           <h1

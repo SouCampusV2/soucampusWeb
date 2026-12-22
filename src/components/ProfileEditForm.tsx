@@ -815,7 +815,7 @@ function ProfilePreview({
           onClick={onPickBanner}
           // Оранжевая обводка (24.11, владелец: «непонятно, что это кнопка»
           // — была серая пунктирная), иконка справа, как во всех кнопках.
-          className="absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-orange-500 bg-[#fbfbff]/80 px-3.5 text-xs font-semibold text-orange-600 backdrop-blur-sm transition-colors hover:bg-orange-500 hover:text-zinc-950 dark:border-orange-400 dark:bg-zinc-950/70 dark:text-orange-400 dark:hover:bg-orange-400 dark:hover:text-zinc-950"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-orange-500 bg-[#fbfbff]/80 px-3.5 text-xs font-semibold text-orange-650 backdrop-blur-sm transition-colors hover:bg-orange-500 hover:text-zinc-950 dark:border-orange-400 dark:bg-zinc-950/70 dark:text-orange-400 dark:hover:bg-orange-400 dark:hover:text-zinc-950"
         >
           Add banner
           <ImageSquare size={14} aria-hidden />

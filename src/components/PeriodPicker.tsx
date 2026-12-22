@@ -73,7 +73,7 @@ export function PeriodPicker({ range }: { range: Range }) {
           disabled={from > to}
           className={`cursor-pointer rounded-full border px-3 py-1 transition-colors ${
             preset === undefined
-              ? "border-orange-500 font-medium text-orange-600 dark:text-orange-400"
+              ? "border-orange-500 font-medium text-orange-650 dark:text-orange-400"
               : "border-zinc-200 text-zinc-600 hover:border-orange-500 dark:border-zinc-800 dark:text-zinc-400"
           } disabled:cursor-not-allowed disabled:opacity-50`}
         >

@@ -178,7 +178,7 @@ export default function DiscordTermsPage() {
     <main className="relative w-full overflow-x-clip px-6">
       <section className="relative mx-auto max-w-6xl pb-8 pt-10 sm:pt-20 sm:pb-16">
         <PageGlow color="rgba(251,146,60,0.35)" />
-        <span className="text-sm font-semibold text-orange-500">Legal</span>
+        <span className="text-sm font-semibold text-orange-650 dark:text-orange-500">Legal</span>
         <h1
           className={`${displayFont.className} mt-3 text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-5xl`}
         >
@@ -200,7 +200,7 @@ export default function DiscordTermsPage() {
           {SECTIONS.map((section, index) => (
             <li key={section.id} id={section.id} className="scroll-mt-24 py-6">
               <h2 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
-                <span className="mr-2 text-orange-500">{index + 1}.</span>
+                <span className="mr-2 text-orange-650 dark:text-orange-500">{index + 1}.</span>
                 {section.title}
               </h2>
               <ul className="mt-4 space-y-3">

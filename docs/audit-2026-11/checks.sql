@@ -96,9 +96,9 @@ order by (pg_get_function_result(p.oid) = 'trigger'), p.proname;
 
 -- ------------------------------------------------------------
 -- 6. Представления: чем читают и кто может.
--- ОЖИДАЕТСЯ: public_profiles, public_comments, public_reviews —
+-- ОЖИДАЕТСЯ: public_profiles, public_reviews —
 --   anon/auth: только SELECT (insert/update/delete = false).
---   page_view_counts, site_view_counts — всё false.
+--   page_view_counts, site_view_counts, public_comments (с 22.12) — всё false.
 -- ------------------------------------------------------------
 select
   c.relname as view_name,

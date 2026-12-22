@@ -102,7 +102,7 @@ export default async function WikiArticlePage({
                             // Padding только на тач-экране.
                             className={`inline-block pointer-coarse:py-1.5 ${
                               current
-                                ? "text-sm font-semibold text-orange-600 dark:text-orange-400"
+                                ? "text-sm font-semibold text-orange-650 dark:text-orange-400"
                                 : "text-sm text-zinc-600 hover:text-orange-600 dark:text-zinc-400 dark:hover:text-orange-400"
                             }`}
                           >
@@ -118,7 +118,7 @@ export default async function WikiArticlePage({
           </nav>
 
           <article className="order-1 min-w-0 flex-1 lg:order-2 lg:max-w-3xl">
-            <span className="text-sm font-semibold text-orange-500">
+            <span className="text-sm font-semibold text-orange-650 dark:text-orange-500">
               {WIKI_SECTIONS.find((s) => s.id === article.section)?.title}
             </span>
             <h1
