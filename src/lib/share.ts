@@ -66,6 +66,18 @@ export function oembedBody(kind: ShareKind, date?: string) {
   };
 }
 
+/**
+ * Адрес для кнопок «Copy link» — с меткой источника. Владелец кидает
+ * скопированное только в Discord (23.12), а приложение Discord не
+ * сообщает сайту, откуда пришёл человек: без метки в PostHog все «direct».
+ * Дублей в поиске метка не создаёт — у этих страниц canonical без неё.
+ */
+export function discordShareUrl(origin: string, path: string): string {
+  const url = new URL(path, origin);
+  url.searchParams.set("utm_source", "discord");
+  return url.toString();
+}
+
 /** Хэштеги одной строкой. Пробелы и знаки из тега выбрасываются. */
 export function hashtags(tags: string[]): string {
   return tags

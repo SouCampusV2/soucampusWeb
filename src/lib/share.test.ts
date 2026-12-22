@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashtags, oembedBody, shareMetadata } from "@/lib/share";
+import { discordShareUrl, hashtags, oembedBody, shareMetadata } from "@/lib/share";
 
 describe("oembedBody", () => {
   it("adds the date to the author line when there is one", () => {
@@ -62,5 +62,13 @@ describe("shareMetadata", () => {
     });
     const urls = (meta.openGraph?.images as { url: string }[]).map((i) => i.url);
     expect(urls).toEqual(["/cover.png", "/1.png", "/2.png", "/3.png"]);
+  });
+});
+
+describe("discordShareUrl", () => {
+  it("tags the link with its source and keeps the path", () => {
+    expect(discordShareUrl("https://soucampus.online", "/portfolio/pirate-rpg")).toBe(
+      "https://soucampus.online/portfolio/pirate-rpg?utm_source=discord",
+    );
   });
 });

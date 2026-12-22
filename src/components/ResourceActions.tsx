@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowSquareOut, DotsThree, EyeSlash, Eye, LinkSimple, Trash } from "@phosphor-icons/react";
 import { BUTTON_PILL, DANGER_COLORS } from "@/components/Button";
 import type { ProductState } from "@/lib/products";
+import { discordShareUrl } from "@/lib/share";
 
 // Что автор может сделать со своей картой помимо правки: спрятать её с
 // витрины и удалить совсем.
@@ -129,7 +130,7 @@ export function ResourceActions({
                 type="button"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(`${window.location.origin}/marketplace/${slug}`);
+                    await navigator.clipboard.writeText(discordShareUrl(window.location.origin, `/marketplace/${slug}`));
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1500);
                   } catch {
