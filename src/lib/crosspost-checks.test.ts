@@ -54,6 +54,12 @@ describe("draftProblems", () => {
   });
 });
 
+it("flags paid offers on Planet Minecraft only", () => {
+  const listing = { title: "Hollow Wharf", body: "I can add a room for a small fee, usually 5–15€." };
+  expect(draftProblems("pmc", source, listing, []).join()).toContain("5–15€");
+  expect(draftProblems("bbb", source, listing, []).join()).not.toContain("paid services");
+});
+
 describe("saved blocks", () => {
   it("adds only the ones that are on", () => {
     const make = (on: boolean) =>

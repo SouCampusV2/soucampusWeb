@@ -46,8 +46,14 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
     ownLinks: true,
     takesWorks: true,
     openUrl: "https://www.planetminecraft.com/account/manage/projects/item/new",
-    ai: "Their form asks to keep it human. Read their rules before posting an AI text.",
-    notes: ["Switch the description editor to Source before pasting: it takes BBCode."],
+    ai: "Their rules: AI shouldn't replace your own work. Better to leave this text as you wrote it.",
+    imageMaxBytes: 8 * 1024 * 1024,
+    notes: [
+      "Pasting by hand? Switch the description editor to BBCode Source first.",
+      "No ads for paid services: paragraphs with a price are left out of the text.",
+      "The gallery needs at least one in-game screenshot. No AI covers.",
+      "Don't post parts of a bigger build you already posted.",
+    ],
   },
   bbb: {
     label: "BuiltByBit",
@@ -80,7 +86,8 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
     notes: [
       "Vendors only: apply first with two product files.",
       "No outside links in the description. Discord has its own box in the dashboard.",
-      "AI is banned in products, thumbnails and other promo pictures.",
+      "AI is banned everywhere: products, pictures, texts and the answers in the application.",
+      "The Usage part of the site text is left out: vendors can't set their own terms.",
       "Don't mark the map Exclusive: it is already sold elsewhere.",
     ],
   },
@@ -150,16 +157,18 @@ const HEADING_TEXT = "About the build";
 /** Готовый кусок текста в конце поста. Один на все карты, свой у площадки. */
 export type Block = { id: string; title: string; text: string; on: boolean };
 
-const block = (id: string, title: string, text: string): Block => ({ id, title, text, on: true });
+const block = (id: string, title: string, text: string, on = true): Block => ({ id, title, text, on });
 
 /** То же, что на баннерах сайта, словами. Правки владельца — в браузере. */
 export function defaultBlocks(key: PlatformKey): Block[] {
   if (key === "pmc") {
     return [
+      // Выключен: правила у формы PMC запрещают рекламу платных услуг (28.12).
       block(
         "custom",
         "Want something custom?",
         `[b]Want something custom?[/b]\nArenas, spawns, lobbies or whole worlds. Tell me your idea on Discord and I'll build it for your server. €25 off your first order on builds over 250×250.\n[url=${tracked("/contact", "planetminecraft")}]Order a build[/url]`,
+        false,
       ),
       block(
         "support",
@@ -168,6 +177,9 @@ export function defaultBlocks(key: PlatformKey): Block[] {
       ),
     ];
   }
+  // Наши заготовки написаны с ИИ, а MCModels его запрещает: блок владелец
+  // добавит своими словами.
+  if (key === "mcmodels") return [];
   const heading = PLATFORMS[key].format === "bbcode" ? "[b]Any problem?[/b]" : "Any problem?";
   return [
     block(
@@ -378,18 +390,53 @@ function chunkfactoryAnswers(source: ListingSource, specs: ProductSpecs): FormAn
   ];
 }
 
+/** Метки карты: свои, а без них — тип и тема. */
+function tagsOf(specs: ProductSpecs): string[] {
+  const tags = specs.tags.length ? specs.tags : [...specs.mapTypes, ...specs.themes];
+  return [...new Set(tags.map((t) => t.toLowerCase()))];
+}
+
+/** Большинство карт стоит на земле; острова и подземелья владелец поправит. */
+const PMC_CATEGORY = "Land Structure";
+
+/** Площадки, чью форму умеет заполнять расширение (tools/form-filler/fillers.js). */
+export const FILLABLE: PlatformKey[] = ["pmc"];
+
+/** Что расширение вставит в форму. Уходит через буфер обмена строкой JSON. */
+export function fillData(key: PlatformKey, source: ListingSource, listing: Listing): string {
+  const free = source.kind === "map" && source.priceCents === 0;
+  return JSON.stringify({
+    soucampus: 1,
+    platform: key,
+    slug: source.slug,
+    ...listing,
+    images: source.images.map((url) => new URL(url, SITE_URL).href),
+    category: PMC_CATEGORY,
+    tags: source.specs ? tagsOf(source.specs) : [],
+    // Платную карту в поле «скачать» не ставим: там ждут файл, а не витрину.
+    ...(free && { link: { url: tracked(`/marketplace/${source.slug}`, "planetminecraft"), title: "SouCampus Builds" } }),
+  });
+}
+
 /** Что выбрать в полях формы. Пусто — форму площадки мы ещё не видели. */
 export function formAnswers(key: PlatformKey, source: ListingSource): FormAnswer[] {
   const { specs } = source;
   if (!specs) return [];
   if (key === "chunkfactory") return chunkfactoryAnswers(source, specs);
+  if (key === "pmc") {
+    return [
+      { label: "Category", value: PMC_CATEGORY, warning: "Our guess, change it if another fits better." },
+      { label: "Progress", value: "100%" },
+      { label: "Tags", value: tagsOf(specs).join(", ") || "Add a few" },
+    ];
+  }
   if (key !== "bbb") return [];
   const blank = "Leave blank";
   const mapped = (values: string[], dict: Record<string, string>) => values.flatMap((v) => dict[v] ?? []);
-  const tags = specs.tags.length ? specs.tags : [...specs.mapTypes, ...specs.themes].map((t) => t.toLowerCase());
+  const tags = tagsOf(specs);
   const formats = specs.fileFormats.filter((f) => BBB_FORMATS.includes(f));
   const answers: FormAnswer[] = [
-    { label: "Tags", value: [...new Set(tags)].join(", ") || "Add at least one" },
+    { label: "Tags", value: tags.join(", ") || "Add at least one" },
     // Тип у них один, режимов до трёх, тем до двух.
     { label: "Type", value: mapped(specs.mapTypes, BBB_TYPES)[0] ?? blank },
     { label: "Game mode", value: specs.gameModes.filter((m) => BBB_MODES.includes(m)).slice(0, 3).join(", ") || blank },
@@ -418,6 +465,16 @@ function tracked(path: string, source: string): string {
   return `${SITE_URL}${path}?utm_source=${source}`;
 }
 
+/** Цена или предложение платной работы: на Planet Minecraft это реклама услуг. */
+export const PAID_OFFER = /[€$]\s?\d+|\d+(?:[–-]\d+)?\s?[€$]|\bsmall fee\b|\bcommissions?\b/gi;
+
+/** Убирает абзацы с платными предложениями и заголовки, под которыми пусто. */
+function withoutPaidOffers(text: string): string {
+  const kept = text.split("\n\n").filter((p) => p.search(PAID_OFFER) === -1);
+  const heading = (p?: string) => p !== undefined && /^\[b\][^\n]*\[\/b\]$/.test(p.trim());
+  return kept.filter((p, i) => !heading(p) || (i + 1 < kept.length && !heading(kept[i + 1]))).join("\n\n");
+}
+
 export function buildListing(key: PlatformKey, source: ListingSource, blocks = defaultBlocks(key)): Listing {
   const { format, ownLinks } = PLATFORMS[key];
   const description = convertHtml(source.descriptionHtml, format, ownLinks, (url) => {
@@ -429,6 +486,9 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
     // Заголовок-баннер, под которым сразу другой заголовок, ничего не открывает.
     .replace(new RegExp(`\\[b\\]${HEADING_TEXT}\\[/b\\]\\s*(?=\\[b\\]|$)`, "g"), "")
     .trim();
+  // Правила продавца 6e: свои условия использования в описании запрещены.
+  const allowed =
+    key === "mcmodels" ? description.replace(/(^|\n\n)[^\n\w]*(?:Usage|License)[^\n\w]*\n\n[^\n]+(?=\n\n|$)/gi, "").trim() : description;
   const extras = blocks.filter((b) => b.on).map((b) => b.text.trim());
   const summary = convertHtml(plainToHtml(source.summary), format, ownLinks);
   const oneLine = convertHtml(plainToHtml(source.summary), "text", ownLinks).replace(/\s+/g, " ");
@@ -447,7 +507,7 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
         title: source.title,
         body: join([
           summary,
-          description,
+          withoutPaidOffers(description),
           bbList("Details"),
           `[url=${tracked(path, "planetminecraft")}]${label}[/url]`,
           ...extras,
@@ -464,7 +524,7 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
       };
     // Характеристики в конце: MCModels просит назвать типы файлов и версии.
     case "mcmodels":
-      return { title: source.title, body: join([summary, description, factLines.length ? ["Details", ...factLines.map((l) => `- ${l}`)].join("\n") : "", ...extras]) };
+      return { title: source.title, body: join([summary, allowed, factLines.length ? ["Details", ...factLines.map((l) => `- ${l}`)].join("\n") : "", ...extras]) };
     // Краткое описание — их поле Tag line. Рассказ первым, характеристики
     // следом: их FAQ просит размер и версию Minecraft.
     case "chunkfactory":

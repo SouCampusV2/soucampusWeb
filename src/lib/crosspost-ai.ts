@@ -28,6 +28,28 @@ const BRIEFS: Partial<Record<PlatformKey, string>> = {
     "Readers are server owners looking for a ready schematic. Short and concrete. Say what the build is, then its main parts. Cut the text to the essentials.",
 };
 
+/**
+ * Правила площадок для ИИ (28.12). Только то, что мы прочитали сами: форма и
+ * правила рядом с ней, для ChunkFactory — их FAQ. Запреты, которые можно
+ * проверить кодом, держит buildListing: на слово модели не верим.
+ */
+const RULES: Partial<Record<PlatformKey, string[]>> = {
+  pmc: [
+    "Ads for paid services are banned: no prices, fees, discounts, commissions or offers to build something for the reader.",
+    "The post is about the build itself, not about a server or a shop.",
+    "AI must not replace the builder's own words: stay close to the current text, fix and reorder it, don't rewrite it from scratch.",
+  ],
+  bbb: [
+    "The title is the name of the build and what it is. No price, sale, emoji, opinion or words in capitals.",
+    "No links and no mention of other shops, websites or Discord.",
+    "Describe only what the buyer downloads. A wrong claim about versions or contents means a refund.",
+  ],
+  chunkfactory: [
+    "Name the size and the Minecraft version if the current text has them.",
+    "No links and no mention of other shops, websites or Discord.",
+  ],
+};
+
 export const aiAllowed = (key: PlatformKey) => PLATFORMS[key].ai !== undefined;
 
 const SCHEMA = {
@@ -49,6 +71,7 @@ export function buildMessages(key: PlatformKey, source: ListingSource, notes: st
   const system = [
     `You adapt a finished description from the builder's own site for ${label}. It is about one Minecraft build by SouCampus. Write in English.`,
     BRIEFS[key],
+    `Rules of ${label}. Breaking one gets the post removed:\n${(RULES[key] ?? []).map((r) => `- ${r}`).join("\n")}`,
     "Keep every section the current text has (features, what's included, how to set it up, usage rules) and every fact in it. Change the wording, the order and the length to fit the readers. Copy numbers, commands and file names exactly.",
     "Use only what the facts, the builder's notes, the current text and the pictures show. If something is not there, leave it out: never invent features, sizes, numbers, room counts, plugins or game mechanics. The notes win over everything else. They may be in Russian.",
     "Write like a person: plain words, short sentences. No hype (epic, stunning, immersive, perfect for), no emojis, no exclamation marks, no em dashes.",

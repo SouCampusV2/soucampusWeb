@@ -24,6 +24,9 @@
 - [x] Адрес формы Planet Minecraft (27.12) — стоит в кнопке Open.
 - [x] BuiltByBit: вход есть, форма — `https://builtbybit.com/resources/creators`
       → Publish a resource (27.12).
+- [ ] Поставить расширение: Chrome → `chrome://extensions` → Developer mode → Load
+      unpacked → папка `tools/form-filler`. Проверить на Crownhill: Save draft, не Publish.
+- [ ] Прочитать у Planet Minecraft раздел «Promotion & Advertising» (ссылка у формы).
 - [ ] BuiltByBit: для платных карт завести и подключить кошелёк Tebex.
 - [x] ChunkFactory: заявка не нужна, раздел Vendor уже открыт (27.12).
 - [ ] ChunkFactory: проверить Vendor → Payout method.
@@ -31,7 +34,9 @@
       `MISTRAL_API_KEY` (Preview и Production) → Redeploy. Ключ в чат не присылать.
 - [ ] Mistral: `admin.mistral.ai` → Privacy → выключить «Anonymous improvement data».
 - [ ] Проверить, что ник в Discord — `SouCampus` (кнопка на `/contact`).
-- [ ] MCModels: решить, подавать ли заявку (два товара, 18+).
+- [ ] MCModels, заявка (`mcmodels.net/apply`, поля сняты 28.12): два ZIP с картами,
+      два ZIP с картинками (до 80 МБ каждый, вместе до 90), ссылка на портфолио
+      (не Discord), 7 ответов. ⚠️ Ответы писать самому: с ИИ заявку отклоняют.
 
 ### 1. НДС на цифровые товары — к бухгалтеру
 

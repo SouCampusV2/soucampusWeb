@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildListing, convertHtml, forbiddenMentions, formAnswers, plainToHtml, PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
+import { buildListing, convertHtml, fillData, forbiddenMentions, formAnswers, plainToHtml, PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
 
 const source: ListingSource = {
   kind: "map",
@@ -58,6 +58,14 @@ describe("buildListing", () => {
     expect(buildListing("pmc", { ...source, kind: "work" }).body).toContain("/portfolio/hollow-wharf?");
   });
 
+  it("leaves our terms and ready-made blocks out of MCModels", () => {
+    const html = "<h2>📜 Usage</h2><p>Free to use.</p><h2>Setup</h2><p>Paste it.</p>";
+    const { body } = buildListing("mcmodels", { ...source, descriptionHtml: html });
+    expect(body).not.toMatch(/Usage|Free to use|Any problem/);
+    expect(body).toContain("Paste it.");
+    expect(buildListing("bbb", { ...source, descriptionHtml: html }).body).toContain("Free to use.");
+  });
+
   it("puts what is inside first on BuiltByBit", () => {
     const { body } = buildListing("bbb", source);
     expect(body.indexOf("What you get")).toBeLessThan(body.indexOf("taverns"));
@@ -101,7 +109,7 @@ describe("formAnswers", () => {
   });
 
   it("stays empty for forms we haven't seen", () => {
-    expect(formAnswers("pmc", { ...source, specs })).toEqual([]);
+    expect(formAnswers("mcmodels", { ...source, specs })).toEqual([]);
   });
 
   it("counts the six tags ChunkFactory asks for", () => {
@@ -110,6 +118,27 @@ describe("formAnswers", () => {
     expect(cf(specs).find((a) => a.label === "Tags")?.warning).toBeUndefined();
     const few = { ...specs, mapTypes: ["Spawn"], gameModes: [], themes: ["Pirate"] };
     expect(cf(few).find((a) => a.label === "Tags")?.warning).toContain("Add 4 more");
+  });
+});
+
+it("leaves paid offers out of Planet Minecraft only", () => {
+  const html = "<h2>Extra?</h2><p>I can add a room for a small fee, 5–15€.</p><h2>Setup</h2><p>Paste it.</p>";
+  const body = (key: "pmc" | "bbb") => buildListing(key, { ...source, descriptionHtml: html }).body;
+  expect(body("pmc")).not.toMatch(/Extra|fee/);
+  expect(body("pmc")).toContain("[b]Setup[/b]\n\nPaste it.");
+  expect(body("bbb")).toContain("small fee");
+});
+
+describe("fillData", () => {
+  const data = (priceCents: number) =>
+    JSON.parse(fillData("pmc", { ...source, priceCents, images: ["/a.png"] }, buildListing("pmc", source)));
+  it("carries the text, full picture addresses and a link for free maps", () => {
+    expect(data(0)).toMatchObject({ soucampus: 1, platform: "pmc", title: "Hollow Wharf", images: ["https://soucampus.online/a.png"] });
+    expect(data(0).link.url).toContain("/marketplace/hollow-wharf?utm_source=planetminecraft");
+    expect(data(300).link).toBeUndefined();
+  });
+  it("offers no paid work on Planet Minecraft", () => {
+    expect(data(0).body).not.toContain("€25");
   });
 });
 

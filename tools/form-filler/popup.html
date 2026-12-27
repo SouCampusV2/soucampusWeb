@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SouCampus form filler</title>
+    <style>
+      body { width: 300px; margin: 0; padding: 16px; font: 14px/1.45 system-ui, sans-serif; color: #18181b; background: #fbfbff; }
+      h1 { margin: 0 0 8px; font-size: 16px; }
+      p { margin: 0 0 12px; }
+      button { width: 100%; padding: 10px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; background: #ff6900; color: #18181b; cursor: pointer; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      ul { margin: 12px 0 0; padding-left: 18px; }
+      .bad { color: #dc2626; }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">Reading what you copied…</h1>
+    <p id="note"></p>
+    <button id="fill" type="button" disabled>Fill the form</button>
+    <ul id="log" aria-live="polite"></ul>
+    <script src="fillers.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
