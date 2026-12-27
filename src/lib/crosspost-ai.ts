@@ -1,0 +1,145 @@
+import { buildListing, convertHtml, PLATFORMS, type Listing, type ListingSource, type PlatformKey } from "@/lib/crosspost";
+import { sanitizeDescription } from "@/lib/sanitize";
+import { SITE_URL } from "@/lib/site";
+
+// «Write with AI» на /admin/crosspost (27.12, просьба владельца). Только
+// сервер: ключ MISTRAL_API_KEY в браузер не уходит.
+//
+// ИИ пишет ТОЛЬКО название, краткое описание и сам рассказ. Список
+// характеристик, ссылки и разметку площадки по-прежнему собирает
+// buildListing: версию игры или формат файла модель перепутать не может.
+//
+// Mistral — на пробу, из-за бесплатного тарифа. Сменить модель — одна
+// строка ниже; сменить сервис — askModel.
+
+const ENDPOINT = "https://api.mistral.ai/v1/chat/completions";
+const MODEL = "mistral-small-latest";
+/** Больше картинок — дольше ответ, а рассказ от них почти не меняется. */
+const MAX_IMAGES = 4;
+/** Меньше maxDuration обработчика (60 с), чтобы успеть ответить самим. */
+const TIMEOUT_MS = 50_000;
+
+/** Для кого и как писать. Нет площадки в списке — ИИ на ней выключен. */
+const BRIEFS: Partial<Record<PlatformKey, string>> = {
+  pmc: "Readers are Minecraft players browsing builds for fun. Friendly first person, as the builder. Start with what the place is, then what you find walking through it. 90 to 160 words.",
+  bbb: "Readers are server owners who buy maps. Practical and calm. Say what the map is, then what is on it. No opinions in the title, no price, no sales talk. 90 to 160 words.",
+  chunkfactory:
+    "Readers are server owners looking for a ready schematic. Short and concrete. Say what the build is, then its main parts. 60 to 110 words.",
+};
+
+export const aiAllowed = (key: PlatformKey) => PLATFORMS[key].ai !== undefined;
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "summary", "description"],
+  properties: {
+    title: { type: "string" },
+    summary: { type: "string" },
+    description: { type: "string" },
+  },
+};
+
+type Part = { type: "text"; text: string } | { type: "image_url"; image_url: string };
+type Message = { role: "system" | "user"; content: string | Part[] };
+
+export function buildMessages(key: PlatformKey, source: ListingSource, notes: string, withImages = true): Message[] {
+  const { titleMax, label } = PLATFORMS[key];
+  const system = [
+    `You write a listing for ${label} about one Minecraft build by SouCampus. Write in English.`,
+    BRIEFS[key],
+    "Use only what the facts, the builder's notes, the current text and the pictures show. If something is not there, leave it out: never invent features, sizes, numbers, room counts, plugins or game mechanics. The notes win over everything else. They may be in Russian.",
+    "Write like a person: plain words, short sentences. No hype (epic, stunning, immersive, perfect for), no emojis, no exclamation marks, no em dashes.",
+    `title: ${titleMax ? `at most ${titleMax} characters` : "short"}. Keep the build's name. summary: one sentence, under 120 characters.`,
+    "description: simple HTML using only <p>, <h3>, <ul>, <li>, <strong>. No links, no price, no Minecraft versions, no file formats: those are added separately.",
+  ].join("\n\n");
+  const text = [
+    `Name: ${source.title}`,
+    `Facts:\n${source.facts.map((f) => `- ${f.label}: ${f.value}`).join("\n") || "- none"}`,
+    `Current summary: ${source.summary || "none"}`,
+    `Current text:\n${convertHtml(source.descriptionHtml, "text", false) || "none"}`,
+    `Builder's notes:\n${notes || "none"}`,
+  ].join("\n\n");
+  const images = withImages ? source.images.slice(0, MAX_IMAGES) : [];
+  return [
+    { role: "system", content: system },
+    {
+      role: "user",
+      content: [
+        { type: "text", text },
+        // Картинки портфолио лежат на сайте относительным путём.
+        ...images.map((url) => ({ type: "image_url" as const, image_url: new URL(url, SITE_URL).href })),
+      ],
+    },
+  ];
+}
+
+/** Ответ модели → готовый текст площадки. null — ответ не того вида. */
+export function listingFromAnswer(key: PlatformKey, source: ListingSource, answer: unknown): Listing | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(String(answer));
+  } catch {
+    return null;
+  }
+  const { title, summary, description } = (parsed ?? {}) as Record<string, unknown>;
+  if (typeof title !== "string" || typeof summary !== "string" || typeof description !== "string") return null;
+  // Тот же фильтр, что у описаний людей: convertHtml верит только ему.
+  const descriptionHtml = sanitizeDescription(description);
+  if (!title.trim() || !convertHtml(descriptionHtml, "text", false)) return null;
+  return buildListing(key, { ...source, title: title.trim(), summary: summary.trim(), descriptionHtml });
+}
+
+type Asked = { ok: true; content: unknown } | { ok: false; status: number };
+
+async function askModel(apiKey: string, messages: Message[], signal: AbortSignal): Promise<Asked> {
+  const res = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 2000,
+      messages,
+      response_format: { type: "json_schema", json_schema: { name: "listing", strict: true, schema: SCHEMA } },
+    }),
+    cache: "no-store",
+    signal,
+  });
+  if (!res.ok) {
+    console.error(`Mistral ответил ${res.status}:`, (await res.text()).slice(0, 500));
+    return { ok: false, status: res.status };
+  }
+  const data = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
+  return { ok: true, content: data.choices?.[0]?.message?.content };
+}
+
+export type AiResult = { listing: Listing; sawPictures: boolean } | { error: string };
+
+export async function writeListing(
+  apiKey: string,
+  key: PlatformKey,
+  source: ListingSource,
+  notes: string
+): Promise<AiResult> {
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  try {
+    let sawPictures = source.images.length > 0;
+    let asked = await askModel(apiKey, buildMessages(key, source, notes), signal);
+    // Картинку могли не принять (webp в их документации не назван) — тогда
+    // пишем по одним фактам и говорим об этом.
+    if (!asked.ok && sawPictures && (asked.status === 400 || asked.status === 422)) {
+      sawPictures = false;
+      asked = await askModel(apiKey, buildMessages(key, source, notes, false), signal);
+    }
+    if (!asked.ok) {
+      if (asked.status === 401) return { error: "Mistral doesn't accept the key. Check MISTRAL_API_KEY in Vercel." };
+      if (asked.status === 429) return { error: "Mistral's limit is reached. Try again in a few minutes." };
+      return { error: `Mistral answered ${asked.status}. Nothing was changed.` };
+    }
+    const listing = listingFromAnswer(key, source, asked.content);
+    return listing ? { listing, sawPictures } : { error: "The answer came back broken. Try once more." };
+  } catch (err) {
+    console.error("Mistral не ответил:", err);
+    return { error: "Mistral didn't answer in time. Try again." };
+  }
+}

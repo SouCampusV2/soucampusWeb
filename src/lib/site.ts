@@ -1,5 +1,8 @@
 export const DISCORD_INVITE = "https://discord.com/invite/EHudSpvEVV";
 
+// Личный ник владельца в Discord — его копирует кнопка на /contact.
+export const DISCORD_USERNAME = "SouCampus";
+
 // Почта поддержки (Hostinger-ящик на своём домене). Показываем на /support
 // и используем как отправителя в письмах (см. docs/SHOP.md → «Почта»).
 export const SUPPORT_EMAIL = "support@soucampus.online";

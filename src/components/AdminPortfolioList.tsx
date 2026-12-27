@@ -212,6 +212,14 @@ function PortfolioRow({
         >
           Post to Discord
         </Link>
+        {project.isPublished && (
+          <Link
+            href={`/admin/crosspost?from=${encodeURIComponent(project.slug)}`}
+            className={`hidden sm:inline ${INLINE_LINK}`}
+          >
+            Post everywhere
+          </Link>
+        )}
       </div>
     </Reorder.Item>
   );

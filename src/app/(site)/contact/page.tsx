@@ -7,6 +7,7 @@ import { DiscordLogo, Gift } from "@phosphor-icons/react/dist/ssr";
 import { ArrowCircle } from "@/components/ArrowCircle";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { BuildEstimator } from "@/components/BuildEstimator";
+import { CopyDiscordName } from "@/components/CopyDiscordName";
 import { PageGlow } from "@/components/PageGlow";
 import { HowItWorks } from "@/components/HowItWorks";
 import { DISCORD_INVITE } from "@/lib/site";
@@ -72,6 +73,7 @@ export default function ContactPage() {
               weekdays and weekends alike.
             </p>
             <div className="mt-8">
+              <div className="flex flex-wrap items-center gap-3">
               <Button
                 href={DISCORD_INVITE}
                 target="_blank"
@@ -86,6 +88,9 @@ export default function ContactPage() {
                     16.11): кнопка и так ведёт наружу, логотип говорит куда. */}
                 <DiscordLogo size={24} weight="fill" aria-hidden="true" />
               </Button>
+              {/* Не хочет на сервер — напишет лично (27.12, владелец). */}
+              <CopyDiscordName />
+              </div>
               {/* Зачем ещё заходить (04.12, владелец): бесплатные карты —
                   только участникам сервера (discord-access.ts). Иконка
                   справа от текста — правило 24.11. */}
