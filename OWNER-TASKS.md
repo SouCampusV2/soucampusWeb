@@ -27,7 +27,7 @@
 - [x] Поставить расширение `tools/form-filler` (28.12), форма Planet Minecraft заполнилась.
 **Завтра, 29.12, по порядку:**
 
-- [ ] Обновить расширение до 2.1: `chrome://extensions` → круглая стрелка на карточке →
+- [ ] Обновить расширение до 2.2: `chrome://extensions` → круглая стрелка на карточке →
       разрешить новые сайты.
 - [ ] Войти в этом же браузере на Planet Minecraft, BuiltByBit и ChunkFactory.
 - [ ] `/admin/crosspost` → Crownhill → прочитать тексты → «Open and fill all». Сохранить

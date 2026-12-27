@@ -135,7 +135,7 @@ export type ListingSource = {
   specs?: ProductSpecs;
   /** Готовая строка цены: «€15». */
   price?: string;
-  /** Размер из текста описания: «150 × 150». */
+  /** Игровая зона, как её назвал автор в тексте: «150 × 150». */
   size?: string;
   /** Размер из самого .schem, вместе с воздухом вокруг (schem-size.ts). */
   fileSize?: { length: number; height: number; width: number };
@@ -393,18 +393,33 @@ const cfTags = (specs: ProductSpecs) => [
   ...new Set([...specs.tags, ...specs.mapTypes, ...specs.themes, ...specs.gameModes].map((t) => t.toLowerCase())),
 ];
 
-/** X, Y, Z: точные — из файла, иначе из текста описания. */
-function sizeAnswer({ fileSize, size }: ListingSource): FormAnswer {
+/**
+ * Длина, высота, ширина. Размер карты — игровая зона, её называет автор в
+ * тексте (владелец, 28.12: спавн 150 × 150, а вода вокруг 400 × 400). Файл
+ * меряет всё вместе с водой, поэтому из него берётся только то, чего в тексте нет.
+ */
+function sizeNumbers({ fileSize, size }: ListingSource): (number | null)[] {
+  const said = size?.split(" × ").map(Number) ?? [];
+  if (said.length === 3) return said;
+  if (said.length === 2) return [said[0], fileSize?.height ?? null, said[1]];
+  return fileSize ? [fileSize.length, fileSize.height, fileSize.width] : [null, null, null];
+}
+
+function sizeAnswer(source: ListingSource): FormAnswer {
   const label = "Length, height, width";
-  if (fileSize) {
-    return {
-      label,
-      value: `${fileSize.length}, ${fileSize.height}, ${fileSize.width}`,
-      warning: "Read from the .schem, with the air around the build.",
-    };
+  const numbers = sizeNumbers(source);
+  if (numbers.every((n) => n === null)) {
+    return { label, value: "Required, in blocks", warning: "Select the build in the game and run //size." };
   }
-  if (size) return { label, value: `${size} from the text`, warning: "Height isn't on the site: //size in the game shows it." };
-  return { label, value: "Required, in blocks", warning: "Select the build in the game and run //size." };
+  return {
+    label,
+    value: numbers.map((n) => n ?? "?").join(", "),
+    warning: !source.size
+      ? "Read from the .schem, with the water and air around the build."
+      : numbers[1] === null
+        ? "Height isn't on the site: //size in the game shows it."
+        : "The playable area from the text. Height may come from the .schem, with the air above.",
+  };
 }
 
 function chunkfactoryAnswers(source: ListingSource, specs: ProductSpecs): FormAnswer[] {
@@ -460,13 +475,6 @@ function bbbChoices(source: ListingSource, specs: ProductSpecs) {
     free: source.priceCents === 0,
     price: BBB_PRICE,
   };
-}
-
-/** Длина, высота, ширина. Высоты в тексте обычно нет — тогда null. */
-function sizeNumbers({ fileSize, size }: ListingSource): (number | null)[] {
-  if (fileSize) return [fileSize.length, fileSize.height, fileSize.width];
-  const said = size?.split(" × ").map(Number) ?? [];
-  return said.length === 3 ? said : [said[0] ?? null, null, said[1] ?? null];
 }
 
 /** Ответы на поля формы для расширения. */

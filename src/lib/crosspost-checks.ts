@@ -29,10 +29,13 @@ export function siteProblems(source: ListingSource): string[] {
     else if (fileSize) {
       const said = size.split(" × ").map(Number);
       const file = said.length === 3 ? [fileSize.length, fileSize.height, fileSize.width] : [fileSize.length, fileSize.width];
-      const sorted = (n: number[]) => [...n].sort((a, b) => a - b).join(" × ");
-      if (sorted(said) !== sorted(file)) {
+      // В тексте — игровая зона, в файле ещё вода и воздух вокруг: меньше файла
+      // она быть может, больше — нет.
+      const sorted = (n: number[]) => [...n].sort((a, b) => a - b);
+      const room = sorted(file);
+      if (sorted(said).some((n, i) => n > room[i])) {
         problems.push(
-          `The text says ${size}. The .schem is ${fileSize.length} × ${fileSize.width}, ${fileSize.height} high, with the air around it.`,
+          `The text says ${size}, but the whole .schem is only ${fileSize.length} × ${fileSize.width}, ${fileSize.height} high.`,
         );
       }
     }

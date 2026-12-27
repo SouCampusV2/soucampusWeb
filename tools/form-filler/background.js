@@ -46,21 +46,27 @@ async function runJob({ url, data }, line, status, found) {
   // Вкладка на виду: в фоновой Chrome притормаживает чужие скрипты.
   const { id } = await chrome.tabs.create({ url, active: true });
   if (filler.createAt?.test(url)) {
-    await waitFor(id, filler.createAt, filler.createReady, filler.label, status);
+    await waitFor(id, filler.createAt, filler.createReady, filler, status);
     const report = await inPage(id, filler.create, [data]);
     report?.forEach(line);
   }
-  found(await waitFor(id, filler.open, filler.ready, filler.label, status));
+  found(await waitFor(id, filler.open, filler.ready, filler, status));
   status("Filling…");
   await fillTab(id, data, line);
 }
 
-async function waitFor(tabId, address, ready, label, status) {
+async function waitFor(tabId, address, ready, filler, status) {
+  const { label } = filler;
   for (const started = Date.now(); Date.now() - started < WAIT_MS; ) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (!tab) throw new Error("The tab was closed.");
     // Страница ещё грузится или просит войти: скрипт туда не попадёт, ждём.
     if (address.test(tab.url ?? "") && (await inPage(tabId, ready).catch(() => false))) return tab.url;
+    // Промежуточная страница: идём по её ссылке, но только на саму форму.
+    if (filler.passAt?.test(tab.url ?? "")) {
+      const next = await inPage(tabId, filler.passLink).catch(() => null);
+      if (next && filler.start.test(next)) await chrome.tabs.update(tabId, { url: next });
+    }
     if (Date.now() - started > 8000) status(`Waiting for the form. If ${label} asks you to log in or shows a message, look at its tab.`);
     await new Promise((done) => setTimeout(done, 500));
   }

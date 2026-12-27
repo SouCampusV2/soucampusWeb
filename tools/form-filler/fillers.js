@@ -294,6 +294,9 @@ const FILLERS = {
       form.querySelector('button[type="submit"]').click();
       return [{ ok: true, text: "Draft created in Minecraft builds" }];
     },
+    /** Второй шаг, /resources/review-fees: текст о комиссиях и ссылка Continue на черновик. */
+    passAt: /^https:\/\/builtbybit\.com\/resources\/review-fees\//,
+    passLink: () => document.querySelector('.p-body-pageContent .formSubmitRow a[href$="/edit"]')?.href ?? null,
     // Обложка и до пяти картинок в карусели, каждая до 2 МБ.
     maxImages: 6,
     maxBytes: 2_000_000,
