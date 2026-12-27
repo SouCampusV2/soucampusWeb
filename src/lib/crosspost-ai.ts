@@ -67,7 +67,7 @@ type Part = { type: "text"; text: string } | { type: "image_url"; image_url: str
 type Message = { role: "system" | "user"; content: string | Part[] };
 
 export function buildMessages(key: PlatformKey, source: ListingSource, notes: string, withImages = true): Message[] {
-  const { titleMax, label } = PLATFORMS[key];
+  const { titleMax, summaryMax = 120, label } = PLATFORMS[key];
   const system = [
     `You adapt a finished description from the builder's own site for ${label}. It is about one Minecraft build by SouCampus. Write in English.`,
     BRIEFS[key],
@@ -75,7 +75,7 @@ export function buildMessages(key: PlatformKey, source: ListingSource, notes: st
     "Keep every section the current text has (features, what's included, how to set it up, usage rules) and every fact in it. Change the wording, the order and the length to fit the readers. Copy numbers, commands and file names exactly.",
     "Use only what the facts, the builder's notes, the current text and the pictures show. If something is not there, leave it out: never invent features, sizes, numbers, room counts, plugins or game mechanics. The notes win over everything else. They may be in Russian.",
     "Write like a person: plain words, short sentences. No hype (epic, stunning, immersive, perfect for), no emojis, no exclamation marks, no em dashes.",
-    `title: ${titleMax ? `at most ${titleMax} characters` : "short"}. Keep the build's name. summary: one sentence, under 120 characters.`,
+    `title: ${titleMax ? `at most ${titleMax} characters` : "short"}. Keep the build's name. summary: one sentence, under ${summaryMax} characters.`,
     "description: simple HTML using only <p>, <h3>, <ul>, <ol>, <li>, <strong>. No links and no price. Leave out offers of custom work, support contacts and Discord: those are added separately.",
   ].join("\n\n");
   const text = [
@@ -161,6 +161,7 @@ export async function writeListing(
     }
     if (!asked.ok) {
       if (asked.status === 401) return { error: "Mistral doesn't accept the key. Check MISTRAL_API_KEY in Vercel." };
+      if (asked.status === 402) return { error: "Mistral has no free API any more: this key needs prepaid credits." };
       if (asked.status === 429) return { error: "Mistral's limit is reached. Try again in a few minutes." };
       return { error: `Mistral answered ${asked.status}. Nothing was changed.` };
     }

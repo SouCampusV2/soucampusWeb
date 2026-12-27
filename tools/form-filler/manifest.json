@@ -1,8 +1,20 @@
 {
   "manifest_version": 3,
   "name": "SouCampus form filler",
-  "version": "1.0",
-  "description": "Fills a listing form with the text and pictures copied from Post everywhere. Never submits it.",
+  "version": "2.0",
+  "description": "Opens the listing forms and fills them with the text and pictures from Post everywhere. Never publishes.",
   "permissions": ["activeTab", "scripting", "clipboardRead"],
+  "host_permissions": [
+    "https://www.planetminecraft.com/*",
+    "https://builtbybit.com/*",
+    "https://chunkfactory.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://soucampus.online/*", "https://soucampus-builds-git-dev-sou-campus.vercel.app/*"],
+      "js": ["bridge.js"]
+    }
+  ],
   "action": { "default_title": "Fill the form", "default_popup": "popup.html" }
 }

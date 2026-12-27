@@ -31,6 +31,10 @@ export type Platform = {
   openUrl: string;
   /** Самое длинное название, которое примет форма. Нет — предел не известен. */
   titleMax?: number;
+  /** Самое длинное краткое описание. */
+  summaryMax?: number;
+  /** До какого места дойти в их форме, прежде чем нажимать расширение. */
+  formHint?: string;
   /** Самая тяжёлая картинка, которую примет форма, в байтах. */
   imageMaxBytes?: number;
   /** Можно ли текст от ИИ и что о нём помнить. Нет поля — нельзя. */
@@ -63,16 +67,18 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
     openUrl: "https://builtbybit.com/resources/creators",
     // «Must be shorter than 40 characters» — форма, 27.12.
     titleMax: 39,
+    summaryMax: 100,
+    formHint: "Press Publish a resource and go on until you see the tabs Basics, Media, Description.",
     imageMaxBytes: 2_000_000,
     ai: "If you post an AI text, answer Yes to “AI use in marketing”.",
     notes: [
-      "Press Publish a resource. Category: Minecraft, then Minecraft builds.",
+      "Category: Minecraft, then Minecraft builds.",
       "The title can't have the price, sales, emojis, opinions or a lot of caps.",
       "Description: press [ ] in the editor toolbar before pasting, then press it again to check the look.",
       "Cover is cropped to 2:1, at least 1024x512. The carousel in Media takes up to 5 pictures.",
       "Languages: pick “This product doesn't contain text” if there are no signs or menus.",
       "Both AI questions are yours to answer. Marketing covers the pictures and the description text.",
-      "Paid maps need a Tebex wallet connected first.",
+      "Paid maps cost at least $3.99 there and need a Tebex wallet connected first.",
       "No links to our site or Discord in the text. Read the rules before using Custom links.",
       "Once it is live, put its address into the map's BuiltByBit field if you want to sell it there instead.",
     ],
@@ -96,11 +102,13 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
     format: "bbcode",
     ownLinks: false,
     takesWorks: false,
-    // Прямой адрес формы зависит от категории: /categories/lobbies.4/add.
+    // Прямой адрес формы зависит от категории — CF_CATEGORIES ниже.
     openUrl: "https://chunkfactory.com/vendor/sales",
+    titleMax: 100,
+    summaryMax: 100,
+    formHint: "Press New product on the left and pick the category.",
     ai: "Their public rules say nothing about AI.",
     notes: [
-      "Press New product on the left, then pick the category.",
       "Icon: a square crop of the cover, at least 100x100. The other pictures go into Slider images.",
       "Preview takes a Sketchfab link. Leave it blank if there is none.",
       "Paste the description as is, then press Preview to check the look.",
@@ -198,6 +206,18 @@ export function findSize(text: string): string | undefined {
 
 /** summary — только там, где у формы есть отдельное поле под него. */
 export type Listing = { title: string; summary?: string; body: string };
+
+/** Поле в одну строку: берём целые предложения, сколько влезет. */
+function fitLine(text: string, max = Infinity): string {
+  if (text.length <= max) return text;
+  let out = "";
+  for (const sentence of text.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) ?? []) {
+    if ((out + sentence).length > max) break;
+    out += sentence;
+  }
+  // Не влезло и первое — отдаём как есть, об этом скажет draftProblems.
+  return out.trim() || text;
+}
 
 /** Обычный текст (описание работы) → тот же HTML, что у карт. */
 export function plainToHtml(text: string): string {
@@ -343,11 +363,35 @@ const BBB_FILE_MAX = 200_000_000;
 
 export type FormAnswer = { label: string; value: string; warning?: string };
 
-// Категории ChunkFactory — со скриншота 27.12, список там был не до конца.
-const CF_CATEGORIES: Record<string, string> = {
-  Lobby: "Lobbies", Hub: "Hubs", "Adventure map": "Adventure Maps", "Minigame arena": "Arenas",
+// Категории ChunkFactory и адреса их форм — из меню сайта, 28.12. Отдельной
+// для спавнов нет, ближе всего Hubs.
+type CfCategory = { name: string; path: string };
+const CF_STRUCTURES: CfCategory = { name: "Structures", path: "structures.14" };
+const CF_CATEGORIES: Record<string, CfCategory> = {
+  Lobby: { name: "Lobbies", path: "lobbies.4" },
+  Hub: { name: "Hubs", path: "hubs.5" },
+  "Adventure map": { name: "Adventure Maps", path: "adventure-maps.66" },
+  "Minigame arena": { name: "Arenas", path: "arenas.12" },
+  Spawn: { name: "Hubs", path: "hubs.5" },
+  Terrain: { name: "Terrain", path: "terrain.15" },
 };
+const cfCategory = (specs: ProductSpecs | undefined) =>
+  specs?.mapTypes.flatMap((t) => CF_CATEGORIES[t] ?? [])[0] ?? CF_STRUCTURES;
 const CF_TAGS_MIN = 6;
+// Их темы и версии — из формы, 28.12. Чего у них нет, то Other.
+const CF_THEMES: Record<string, string> = {
+  Modern: "Modern Age", Medieval: "Medieval", Fantasy: "Fantasy", Steampunk: "Steampunk",
+  Futuristic: "Science Fiction", Japanese: "Asian", Winter: "Winter",
+};
+const cfThemes = (specs: ProductSpecs) => {
+  const known = specs.themes.flatMap((t) => CF_THEMES[t] ?? []);
+  return known.length || !specs.themes.length ? known : ["Other"];
+};
+/** 1.21.11 у них просто 1.21. */
+const cfVersions = (specs: ProductSpecs) => [...new Set(specs.mcVersions.map((v) => v.replace(/^(1\.\d+)\..*/, "$1")))];
+const cfTags = (specs: ProductSpecs) => [
+  ...new Set([...specs.tags, ...specs.mapTypes, ...specs.themes, ...specs.gameModes].map((t) => t.toLowerCase())),
+];
 
 /** X, Y, Z: точные — из файла, иначе из текста описания. */
 function sizeAnswer({ fileSize, size }: ListingSource): FormAnswer {
@@ -364,11 +408,9 @@ function sizeAnswer({ fileSize, size }: ListingSource): FormAnswer {
 }
 
 function chunkfactoryAnswers(source: ListingSource, specs: ProductSpecs): FormAnswer[] {
-  const tags = [
-    ...new Set([...specs.tags, ...specs.mapTypes, ...specs.themes, ...specs.gameModes].map((t) => t.toLowerCase())),
-  ];
+  const tags = cfTags(specs);
   return [
-    { label: "Category", value: specs.mapTypes.flatMap((t) => CF_CATEGORIES[t] ?? [])[0] ?? "Pick by hand" },
+    { label: "Category", value: cfCategory(specs).name, warning: "The closest one to the map type. Check it." },
     { label: "Version number", value: "1.0" },
     {
       label: "Price range",
@@ -377,10 +419,9 @@ function chunkfactoryAnswers(source: ListingSource, specs: ProductSpecs): FormAn
     },
     {
       label: "Theme",
-      value: specs.themes.join(", ") || "Required, pick by hand",
-      warning: "Their names differ, pick the closest.",
+      value: cfThemes(specs).join(", ") || "Required, pick by hand",
     },
-    { label: "Minecraft version", value: specs.mcVersions.join(", ") || "Required, pick by hand" },
+    { label: "Minecraft version", value: cfVersions(specs).join(", ") || "Required, pick by hand" },
     sizeAnswer(source),
     {
       label: "Tags",
@@ -400,22 +441,66 @@ function tagsOf(specs: ProductSpecs): string[] {
 const PMC_CATEGORY = "Land Structure";
 
 /** Площадки, чью форму умеет заполнять расширение (tools/form-filler/fillers.js). */
-export const FILLABLE: PlatformKey[] = ["pmc"];
+export const FILLABLE: PlatformKey[] = ["pmc", "bbb", "chunkfactory"];
 
-/** Что расширение вставит в форму. Уходит через буфер обмена строкой JSON. */
-export function fillData(key: PlatformKey, source: ListingSource, listing: Listing): string {
+const mapped = (values: string[], dict: Record<string, string>) => values.flatMap((v) => dict[v] ?? []);
+
+/** Варианты BuiltByBit словами с их формы. Тип один, режимов до трёх, тем до двух. */
+function bbbChoices(source: ListingSource, specs: ProductSpecs) {
+  return {
+    type: mapped(specs.mapTypes, BBB_TYPES).slice(0, 1),
+    modes: specs.gameModes.filter((m) => BBB_MODES.includes(m)).slice(0, 3),
+    themes: mapped(specs.themes, BBB_THEMES).slice(0, 2),
+    size: specs.mapSize ? [specs.mapSize] : [],
+    formats: specs.fileFormats.filter((f) => BBB_FORMATS.includes(f)),
+    versions: specs.mcVersions,
+    free: source.priceCents === 0,
+  };
+}
+
+/** Длина, высота, ширина. Высоты в тексте обычно нет — тогда null. */
+function sizeNumbers({ fileSize, size }: ListingSource): (number | null)[] {
+  if (fileSize) return [fileSize.length, fileSize.height, fileSize.width];
+  const said = size?.split(" × ").map(Number) ?? [];
+  return said.length === 3 ? said : [said[0] ?? null, null, said[1] ?? null];
+}
+
+/** Ответы на поля формы для расширения. */
+function fillAnswers(key: PlatformKey, source: ListingSource) {
+  const { specs } = source;
+  if (!specs) return {};
+  if (key === "bbb") return bbbChoices(source, specs);
+  if (key !== "chunkfactory") return {};
+  return {
+    themes: cfThemes(specs),
+    versions: cfVersions(specs),
+    size: sizeNumbers(source),
+    price: ((source.priceCents ?? 0) / 100).toFixed(2),
+  };
+}
+
+/** Прямой адрес пустой формы: его открывает расширение. */
+export function formUrl(key: PlatformKey, source: ListingSource): string {
+  if (key === "bbb") return "https://builtbybit.com/resources/add";
+  if (key === "chunkfactory") return `https://chunkfactory.com/categories/${cfCategory(source.specs).path}/add`;
+  return PLATFORMS[key].openUrl;
+}
+
+/** Что расширение вставит в форму (tools/form-filler). */
+export function fillData(key: PlatformKey, source: ListingSource, listing: Listing) {
   const free = source.kind === "map" && source.priceCents === 0;
-  return JSON.stringify({
+  return {
     soucampus: 1,
     platform: key,
     slug: source.slug,
     ...listing,
     images: source.images.map((url) => new URL(url, SITE_URL).href),
-    category: PMC_CATEGORY,
-    tags: source.specs ? tagsOf(source.specs) : [],
+    category: key === "chunkfactory" ? cfCategory(source.specs).name : PMC_CATEGORY,
+    tags: source.specs ? (key === "chunkfactory" ? cfTags(source.specs) : tagsOf(source.specs)) : [],
+    answers: fillAnswers(key, source),
     // Платную карту в поле «скачать» не ставим: там ждут файл, а не витрину.
-    ...(free && { link: { url: tracked(`/marketplace/${source.slug}`, "planetminecraft"), title: "SouCampus Builds" } }),
-  });
+    ...(key === "pmc" && free && { link: { url: tracked(`/marketplace/${source.slug}`, "planetminecraft"), title: "SouCampus Builds" } }),
+  };
 }
 
 /** Что выбрать в полях формы. Пусто — форму площадки мы ещё не видели. */
@@ -432,23 +517,27 @@ export function formAnswers(key: PlatformKey, source: ListingSource): FormAnswer
   }
   if (key !== "bbb") return [];
   const blank = "Leave blank";
-  const mapped = (values: string[], dict: Record<string, string>) => values.flatMap((v) => dict[v] ?? []);
   const tags = tagsOf(specs);
-  const formats = specs.fileFormats.filter((f) => BBB_FORMATS.includes(f));
+  const choices = bbbChoices(source, specs);
   const answers: FormAnswer[] = [
     { label: "Tags", value: tags.join(", ") || "Add at least one" },
-    // Тип у них один, режимов до трёх, тем до двух.
-    { label: "Type", value: mapped(specs.mapTypes, BBB_TYPES)[0] ?? blank },
-    { label: "Game mode", value: specs.gameModes.filter((m) => BBB_MODES.includes(m)).slice(0, 3).join(", ") || blank },
-    { label: "Theme", value: mapped(specs.themes, BBB_THEMES).slice(0, 2).join(", ") || blank },
+    { label: "Type", value: choices.type[0] ?? blank },
+    { label: "Game mode", value: choices.modes.join(", ") || blank },
+    { label: "Theme", value: choices.themes.join(", ") || blank },
     { label: "Size", value: specs.mapSize ?? "No selection" },
-    { label: "File formats", value: formats.join(", ") || "Required, pick by hand" },
+    { label: "File formats", value: choices.formats.join(", ") || "Required, pick by hand" },
     {
       label: "Versions",
       value: specs.mcVersions.join(", ") || "Required, pick by hand",
       warning: "Tick only the ones you tested: a wrong version can mean a refund.",
     },
-    { label: "Free or paid", value: source.priceCents === 0 ? "Allow free downloads" : `Paid, ${source.price ?? "set the price"}` },
+    source.priceCents === 0
+      ? { label: "Free or paid", value: "Allow free downloads" }
+      : {
+          label: "Free or paid",
+          value: `Paid, ${source.price ?? "set the price"}`,
+          warning: "The form takes US dollars, at least $3.99.",
+        },
   ];
   if (specs.fileSizeBytes !== null) {
     answers.push({
@@ -491,7 +580,10 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
     key === "mcmodels" ? description.replace(/(^|\n\n)[^\n\w]*(?:Usage|License)[^\n\w]*\n\n[^\n]+(?=\n\n|$)/gi, "").trim() : description;
   const extras = blocks.filter((b) => b.on).map((b) => b.text.trim());
   const summary = convertHtml(plainToHtml(source.summary), format, ownLinks);
-  const oneLine = convertHtml(plainToHtml(source.summary), "text", ownLinks).replace(/\s+/g, " ");
+  const oneLine = fitLine(
+    convertHtml(plainToHtml(source.summary), "text", ownLinks).replace(/\s+/g, " "),
+    PLATFORMS[key].summaryMax,
+  );
   const factLines = source.facts.map((f) => `${f.label}: ${f.value}`);
   const join = (parts: string[]) => parts.filter(Boolean).join("\n\n");
   const bbList = (title: string) =>
