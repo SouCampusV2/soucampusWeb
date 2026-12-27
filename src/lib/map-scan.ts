@@ -243,7 +243,7 @@ function readZip64(
  * требование: записи идут встык, без дыр и наложений. Наложения заодно
  * закрывают бомбы, где сотни записей ссылаются на одни и те же байты.
  */
-function readEntries(bytes: Uint8Array): Entry[] {
+export function readEntries(bytes: Uint8Array): Entry[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.length < 22) throw new ZipProblem(`the archive is damaged, ${REPACK}`);
 

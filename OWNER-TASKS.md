@@ -19,6 +19,8 @@
 ### 23. «Post everywhere» — первая карта (27.12)
 
 - [ ] `/admin/crosspost` → своя карта → скопировать текст на одну площадку.
+- [ ] Hollow Wharf на сайте: убрать «Crownhill» (два места) и «marked spots»,
+      «1.26.3» → «26.3», «usefull» → «useful» (последнее и в Crownhill).
 - [x] Адрес формы Planet Minecraft (27.12) — стоит в кнопке Open.
 - [x] BuiltByBit: вход есть, форма — `https://builtbybit.com/resources/creators`
       → Publish a resource (27.12).

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { type Project } from "@/lib/projects";
 import { getAllProjectsForAdmin } from "@/lib/projects-admin";
-import { getAllProducts, getProduct, type Product } from "@/lib/products";
+import { getAllProducts, getProduct } from "@/lib/products";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { SITE_URL } from "@/lib/site";
 import { LocalTime } from "@/components/LocalTime";
@@ -26,6 +25,7 @@ import {
   type ShowcasePost,
 } from "@/lib/discord-showcase";
 import { getDiscordBotIdentity } from "@/lib/discord-identity";
+import { productForPost, projectForPost } from "@/lib/crosspost-source";
 
 // Новый пост по умолчанию пингует роль Portfolio (владелец, 26.10), а
 // подписан именем и иконкой бота — их отдаёт Discord по вебхуку
@@ -345,33 +345,6 @@ export default async function AdminDiscordPage({
       )}
     </Shell>
   );
-}
-
-function projectForPost(project: Project) {
-  return {
-    slug: project.slug,
-    title: project.title,
-    summary: project.summary,
-    image: project.image,
-    gallery: project.gallery,
-    sizeLabel: project.size,
-    deadlineLabel: project.deadline,
-    listingUrl: project.listingUrl,
-    listingIsFree: project.listingIsFree,
-  };
-}
-
-function productForPost(product: Product) {
-  return {
-    slug: product.slug,
-    title: product.title,
-    summary: product.summary,
-    images: product.images,
-    price: product.price,
-    priceCents: product.priceCents,
-    mapSize: product.specs.mapSize,
-    mcVersions: product.specs.mcVersions,
-  };
 }
 
 function Shell({

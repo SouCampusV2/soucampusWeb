@@ -1,13 +1,14 @@
-import { buildListing, convertHtml, PLATFORMS, type Listing, type ListingSource, type PlatformKey } from "@/lib/crosspost";
+import { convertHtml, PLATFORMS, type ListingSource, type PlatformKey } from "@/lib/crosspost";
 import { sanitizeDescription } from "@/lib/sanitize";
 import { SITE_URL } from "@/lib/site";
 
 // «Write with AI» на /admin/crosspost (27.12, просьба владельца). Только
 // сервер: ключ MISTRAL_API_KEY в браузер не уходит.
 //
-// ИИ пишет ТОЛЬКО название, краткое описание и сам рассказ. Список
-// характеристик, ссылки и разметку площадки по-прежнему собирает
-// buildListing: версию игры или формат файла модель перепутать не может.
+// ИИ АДАПТИРУЕТ описание с сайта (28.12, владелец), а не сочиняет новое:
+// название, краткое описание и текст. Характеристики, ссылки, сохранённые
+// блоки и разметку площадки по-прежнему собирает buildListing, а числа из
+// ответа сверяет crosspost-checks.ts.
 //
 // Mistral — на пробу, из-за бесплатного тарифа. Сменить модель — одна
 // строка ниже; сменить сервис — askModel.
@@ -21,10 +22,10 @@ const TIMEOUT_MS = 50_000;
 
 /** Для кого и как писать. Нет площадки в списке — ИИ на ней выключен. */
 const BRIEFS: Partial<Record<PlatformKey, string>> = {
-  pmc: "Readers are Minecraft players browsing builds for fun. Friendly first person, as the builder. Start with what the place is, then what you find walking through it. 90 to 160 words.",
-  bbb: "Readers are server owners who buy maps. Practical and calm. Say what the map is, then what is on it. No opinions in the title, no price, no sales talk. 90 to 160 words.",
+  pmc: "Readers are Minecraft players browsing builds for fun. Friendly first person, as the builder. Start with what the place is, then what you find walking through it.",
+  bbb: "Readers are server owners who buy maps. Practical and calm. Say what the map is, then what is on it. No opinions in the title, no price, no sales talk.",
   chunkfactory:
-    "Readers are server owners looking for a ready schematic. Short and concrete. Say what the build is, then its main parts. 60 to 110 words.",
+    "Readers are server owners looking for a ready schematic. Short and concrete. Say what the build is, then its main parts. Cut the text to the essentials.",
 };
 
 export const aiAllowed = (key: PlatformKey) => PLATFORMS[key].ai !== undefined;
@@ -46,12 +47,13 @@ type Message = { role: "system" | "user"; content: string | Part[] };
 export function buildMessages(key: PlatformKey, source: ListingSource, notes: string, withImages = true): Message[] {
   const { titleMax, label } = PLATFORMS[key];
   const system = [
-    `You write a listing for ${label} about one Minecraft build by SouCampus. Write in English.`,
+    `You adapt a finished description from the builder's own site for ${label}. It is about one Minecraft build by SouCampus. Write in English.`,
     BRIEFS[key],
+    "Keep every section the current text has (features, what's included, how to set it up, usage rules) and every fact in it. Change the wording, the order and the length to fit the readers. Copy numbers, commands and file names exactly.",
     "Use only what the facts, the builder's notes, the current text and the pictures show. If something is not there, leave it out: never invent features, sizes, numbers, room counts, plugins or game mechanics. The notes win over everything else. They may be in Russian.",
     "Write like a person: plain words, short sentences. No hype (epic, stunning, immersive, perfect for), no emojis, no exclamation marks, no em dashes.",
     `title: ${titleMax ? `at most ${titleMax} characters` : "short"}. Keep the build's name. summary: one sentence, under 120 characters.`,
-    "description: simple HTML using only <p>, <h3>, <ul>, <li>, <strong>. No links, no price, no Minecraft versions, no file formats: those are added separately.",
+    "description: simple HTML using only <p>, <h3>, <ul>, <ol>, <li>, <strong>. No links and no price. Leave out offers of custom work, support contacts and Discord: those are added separately.",
   ].join("\n\n");
   const text = [
     `Name: ${source.title}`,
@@ -74,8 +76,11 @@ export function buildMessages(key: PlatformKey, source: ListingSource, notes: st
   ];
 }
 
-/** Ответ модели → готовый текст площадки. null — ответ не того вида. */
-export function listingFromAnswer(key: PlatformKey, source: ListingSource, answer: unknown): Listing | null {
+/** Текст от ИИ в том же виде, что у карты: дальше его собирает buildListing. */
+export type AiText = Pick<ListingSource, "title" | "summary" | "descriptionHtml">;
+
+/** null — ответ не того вида. */
+export function textFromAnswer(answer: unknown): AiText | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(String(answer));
@@ -87,7 +92,7 @@ export function listingFromAnswer(key: PlatformKey, source: ListingSource, answe
   // Тот же фильтр, что у описаний людей: convertHtml верит только ему.
   const descriptionHtml = sanitizeDescription(description);
   if (!title.trim() || !convertHtml(descriptionHtml, "text", false)) return null;
-  return buildListing(key, { ...source, title: title.trim(), summary: summary.trim(), descriptionHtml });
+  return { title: title.trim(), summary: summary.trim(), descriptionHtml };
 }
 
 type Asked = { ok: true; content: unknown } | { ok: false; status: number };
@@ -98,7 +103,7 @@ async function askModel(apiKey: string, messages: Message[], signal: AbortSignal
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 2000,
+      max_tokens: 3000,
       messages,
       response_format: { type: "json_schema", json_schema: { name: "listing", strict: true, schema: SCHEMA } },
     }),
@@ -113,7 +118,7 @@ async function askModel(apiKey: string, messages: Message[], signal: AbortSignal
   return { ok: true, content: data.choices?.[0]?.message?.content };
 }
 
-export type AiResult = { listing: Listing; sawPictures: boolean } | { error: string };
+export type AiResult = { text: AiText; sawPictures: boolean } | { error: string };
 
 export async function writeListing(
   apiKey: string,
@@ -136,8 +141,8 @@ export async function writeListing(
       if (asked.status === 429) return { error: "Mistral's limit is reached. Try again in a few minutes." };
       return { error: `Mistral answered ${asked.status}. Nothing was changed.` };
     }
-    const listing = listingFromAnswer(key, source, asked.content);
-    return listing ? { listing, sawPictures } : { error: "The answer came back broken. Try once more." };
+    const text = textFromAnswer(asked.content);
+    return text ? { text, sawPictures } : { error: "The answer came back broken. Try once more." };
   } catch (err) {
     console.error("Mistral не ответил:", err);
     return { error: "Mistral didn't answer in time. Try again." };
