@@ -51,6 +51,11 @@ export function draftProblems(key: PlatformKey, source: ListingSource, listing: 
   const banned = forbiddenMentions(key, text);
   if (banned.length) problems.push(`Remove before posting: ${banned.join(", ")}.`);
 
+  if (key === "pmc") {
+    const paid = text.match(/[€$]\s?\d+|\d+(?:[–-]\d+)?\s?[€$]|\bsmall fee\b|\bcommissions?\b/gi);
+    if (paid) problems.push(`${label} bans ads for paid services. Check: ${[...new Set(paid)].join(", ")}.`);
+  }
+
   // Число, которого нет ни в описании, ни в карточке, взялось ниоткуда:
   // так видно и выдумку ИИ, и опечатку. Адреса ссылок не в счёт.
   const numbers = (s: string) => s.replace(/\[(?:url|img)[^\]]*\]|https?:\/\/\S+/gi, " ").match(/\d+/g) ?? [];

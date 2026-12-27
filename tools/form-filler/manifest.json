@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "SouCampus form filler",
+  "version": "1.0",
+  "description": "Fills a listing form with the text and pictures copied from Post everywhere. Never submits it.",
+  "permissions": ["activeTab", "scripting", "clipboardRead"],
+  "action": { "default_title": "Fill the form", "default_popup": "popup.html" }
+}

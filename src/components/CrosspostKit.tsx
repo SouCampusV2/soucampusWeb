@@ -11,6 +11,8 @@ import { useHydrated } from "@/lib/useHydrated";
 import {
   buildListing,
   defaultBlocks,
+  FILLABLE,
+  fillData,
   formAnswers,
   PLATFORM_KEYS,
   PLATFORMS,
@@ -413,6 +415,15 @@ function PlatformPanel({
         </div>
 
         <aside className="space-y-6">
+          {FILLABLE.includes(key) && (
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Fill the form for me</h3>
+              <p className="mb-3 mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Press this, open the {platform.label} form, click the SouCampus icon in Chrome. Or do it by hand below.
+              </p>
+              <CopyButton text={fillData(key, source, listing)} label="Copy for the form filler" />
+            </div>
+          )}
           <div>
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">1. Copy</h3>
             <div className="mt-2 flex flex-wrap gap-2">
