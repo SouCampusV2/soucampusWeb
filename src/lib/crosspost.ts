@@ -1,0 +1,365 @@
+// Одна карта — своё описание для каждой площадки (2026-12-27).
+//
+// Просьба владельца: выложил постройку на сайт — и она готова для Discord,
+// Planet Minecraft, BuiltByBit и остальных, у каждой свой формат и свой текст.
+//
+// ЧТО АВТОМАТИЧЕСКИ, А ЧТО НЕТ. Discord уходит вебхуком (discord-showcase.ts).
+// У остальных API создания карточки не нашлось (сверено 27.12, разбор —
+// IDEAS.md → «Публикация одной кнопкой»): здесь готовится текст, а
+// вставляет и отправляет человек.
+//
+// Чистые функции без сети. Новая площадка = запись в PLATFORMS + ветка в
+// buildListing.
+//
+// Описание здесь — текст владельца, код только меняет разметку и порядок.
+// Текст от ИИ — отдельно, по кнопке (crosspost-ai.ts), и не для MCModels: там
+// ИИ в рекламных материалах запрещён.
+
+import type { ProductSpecs } from "@/lib/products";
+import { DISCORD_INVITE, SITE_URL } from "@/lib/site";
+
+export type PlatformKey = "pmc" | "bbb" | "mcmodels" | "chunkfactory";
+type Format = "bbcode" | "text";
+
+export type Platform = {
+  label: string;
+  format: Format;
+  /** Можно ли ссылаться на свой сайт и Discord. */
+  ownLinks: boolean;
+  /** Берёт ли работы портфолио — постройки без файла на продажу. */
+  takesWorks: boolean;
+  openUrl: string;
+  /** Самое длинное название, которое примет форма. Нет — предел не известен. */
+  titleMax?: number;
+  /** Самая тяжёлая картинка, которую примет форма, в байтах. */
+  imageMaxBytes?: number;
+  /** Можно ли текст от ИИ и что о нём помнить. Нет поля — нельзя. */
+  ai?: string;
+  /** Что помнить, заполняя форму. */
+  notes: string[];
+};
+
+export const PLATFORMS: Record<PlatformKey, Platform> = {
+  pmc: {
+    label: "Planet Minecraft",
+    format: "bbcode",
+    ownLinks: true,
+    takesWorks: true,
+    openUrl: "https://www.planetminecraft.com/account/manage/projects/item/new",
+    ai: "Their form asks to keep it human. Read their rules before posting an AI text.",
+    notes: ["Switch the description editor to Source before pasting: it takes BBCode."],
+  },
+  bbb: {
+    label: "BuiltByBit",
+    format: "bbcode",
+    ownLinks: false,
+    takesWorks: false,
+    openUrl: "https://builtbybit.com/resources/creators",
+    // «Must be shorter than 40 characters» — форма, 27.12.
+    titleMax: 39,
+    imageMaxBytes: 2_000_000,
+    ai: "If you post an AI text, answer Yes to “AI use in marketing”.",
+    notes: [
+      "Press Publish a resource. Category: Minecraft, then Minecraft builds.",
+      "The title can't have the price, sales, emojis, opinions or a lot of caps.",
+      "Description: press [ ] in the editor toolbar before pasting, then press it again to check the look.",
+      "Cover is cropped to 2:1, at least 1024x512. The carousel in Media takes up to 5 pictures.",
+      "Languages: pick “This product doesn't contain text” if there are no signs or menus.",
+      "Both AI questions are yours to answer. Marketing covers the pictures and the description text.",
+      "Paid maps need a Tebex wallet connected first.",
+      "No links to our site or Discord in the text. Read the rules before using Custom links.",
+      "Once it is live, put its address into the map's BuiltByBit field if you want to sell it there instead.",
+    ],
+  },
+  mcmodels: {
+    label: "MCModels",
+    format: "text",
+    ownLinks: false,
+    takesWorks: false,
+    openUrl: "https://mcmodels.net/apply",
+    notes: [
+      "Vendors only: apply first with two product files.",
+      "No outside links in the description. Discord has its own box in the dashboard.",
+      "AI is banned in products, thumbnails and other promo pictures.",
+      "Don't mark the map Exclusive: it is already sold elsewhere.",
+    ],
+  },
+  chunkfactory: {
+    label: "ChunkFactory",
+    format: "bbcode",
+    ownLinks: false,
+    takesWorks: false,
+    // Прямой адрес формы зависит от категории: /categories/lobbies.4/add.
+    openUrl: "https://chunkfactory.com/vendor/sales",
+    ai: "Their public rules say nothing about AI.",
+    notes: [
+      "Press New product on the left, then pick the category.",
+      "Icon: a square crop of the cover, at least 100x100. The other pictures go into Slider images.",
+      "Preview takes a Sketchfab link. Leave it blank if there is none.",
+      "Paste the description as is, then press Preview to check the look.",
+      "Their rules on outside links weren't found, so the text has none.",
+    ],
+  },
+};
+
+export const PLATFORM_KEYS = Object.keys(PLATFORMS) as PlatformKey[];
+
+export type ListingSource = {
+  kind: "map" | "work";
+  slug: string;
+  title: string;
+  summary: string;
+  /** Уже очищенный HTML (sanitizeDescription) или plainToHtml. */
+  descriptionHtml: string;
+  images: string[];
+  /** null — цены нет (работа портфолио). */
+  priceCents: number | null;
+  /** Характеристики парами «подпись — значение», без пустых. */
+  facts: { label: string; value: string }[];
+  /** Характеристики карты как есть — для ответов на поля формы. */
+  specs?: ProductSpecs;
+  /** Готовая строка цены: «€15». */
+  price?: string;
+};
+
+/** summary — только там, где у формы есть отдельное поле под него. */
+export type Listing = { title: string; summary?: string; body: string };
+
+/** Обычный текст (описание работы) → тот же HTML, что у карт. */
+export function plainToHtml(text: string): string {
+  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+function decode(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
+    if (code[0] !== "#") return ENTITIES[code.toLowerCase()] ?? whole;
+    const n = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
+  });
+}
+
+const URL_IN_TEXT = /(?:https?:\/\/|www\.)\S+|\b(?:soucampus\.online|discord\.gg|discord\.com)(?:\/\S*)?/gi;
+
+/**
+ * HTML описания → разметка площадки.
+ *
+ * ⚠️ Вход ОБЯЗАН пройти sanitizeDescription: там тег всегда закрыт, а «<» в
+ * тексте записан как &lt;. Только поэтому разбор по тегам здесь годится.
+ *
+ * Картинки выбрасываются: на площадки они грузятся в галерею руками.
+ */
+export function convertHtml(html: string, format: Format, ownLinks: boolean): string {
+  const bb = format === "bbcode";
+  const inline: Record<string, [string, string]> = bb
+    ? { strong: ["[b]", "[/b]"], em: ["[i]", "[/i]"], s: ["[s]", "[/s]"] }
+    : {};
+  let out = "";
+  const lists: { ordered: boolean; n: number }[] = [];
+  // Открытая ссылка: где начался её текст и куда она ведёт.
+  let link: { at: number; href: string } | null = null;
+
+  for (const token of html.match(/<[^>]+>|[^<]+/g) ?? []) {
+    if (token[0] !== "<") {
+      const text = decode(token).replace(/\s+/g, " ");
+      // Пробелы между блоками — форматирование HTML, а не текст.
+      if (text.trim() || (out && !/\s$/.test(out))) out += text;
+      continue;
+    }
+    const match = /^<(\/?)([a-z0-9]+)/i.exec(token);
+    if (!match) continue;
+    const closing = match[1] === "/";
+    const tag = match[2].toLowerCase();
+
+    if (inline[tag]) out += inline[tag][closing ? 1 : 0];
+    else if (tag === "br") out += "\n";
+    else if (tag === "h2" || tag === "h3") {
+      if (closing) out += bb ? "[/b]\n" : "\n";
+      else out += bb ? "\n\n[b]" : "\n\n";
+    } else if (tag === "p") {
+      // Абзац внутри пункта списка — это сам пункт, отступы ему не нужны.
+      if (!lists.length) out += "\n\n";
+    } else if (tag === "blockquote") {
+      if (bb) out += closing ? "\n[/quote]\n\n" : "\n\n[quote]\n";
+      else out += "\n\n";
+    } else if (tag === "ul" || tag === "ol") {
+      if (closing) {
+        lists.pop();
+        out += bb ? "\n[/list]\n" : "\n";
+      } else {
+        lists.push({ ordered: tag === "ol", n: 0 });
+        if (bb) out += tag === "ol" ? "\n[list=1]" : "\n[list]";
+      }
+    } else if (tag === "li" && !closing) {
+      const list = lists[lists.length - 1];
+      if (list) list.n += 1;
+      out += bb ? "\n[*]" : `\n${list?.ordered ? `${list.n}.` : "-"} `;
+    } else if (tag === "tr" && closing) out += "\n";
+    else if ((tag === "td" || tag === "th") && closing) out += "  ";
+    else if (tag === "a") {
+      if (!closing) {
+        const href = decode(/href="([^"]*)"/i.exec(token)?.[1] ?? "");
+        link = { at: out.length, href: href.startsWith("/") ? `${SITE_URL}${href}` : href };
+      } else if (link) {
+        const text = out.slice(link.at);
+        out = out.slice(0, link.at);
+        if (!ownLinks || !link.href) out += text;
+        else if (bb) out += `[url=${link.href}]${text}[/url]`;
+        else out += text === link.href ? text : `${text} (${link.href})`;
+        link = null;
+      }
+    }
+  }
+  if (!ownLinks) out = out.replace(URL_IN_TEXT, "");
+  return out
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Что из текста площадка не пропустит. Для правок руками — предупреждение. */
+export function forbiddenMentions(key: PlatformKey, text: string): string[] {
+  if (PLATFORMS[key].ownLinks) return [];
+  return [...new Set(text.match(URL_IN_TEXT) ?? [])];
+}
+
+// Наши словари (product-specs.ts) → варианты формы BuiltByBit, сняты с неё
+// 27.12. Чего здесь нет, тому пары у них не нашлось: поле велено оставлять
+// пустым, а не выбирать похожее.
+const BBB_TYPES: Record<string, string> = {
+  Spawn: "Spawn", "Minigame arena": "Arena", Terrain: "Terrain", "Building pack": "Asset",
+};
+const BBB_MODES = ["Survival", "Creative", "Hub & lobby", "Minigame", "Roleplay"];
+const BBB_THEMES: Record<string, string> = {
+  Modern: "Modern", Medieval: "Medieval", Fantasy: "Fantasy", City: "City", Steampunk: "Steampunk",
+  Futuristic: "Sci-fi", Japanese: "Japanese", Nordic: "Viking", Pirate: "Pirate", Winter: "Winter",
+};
+const BBB_FORMATS = ["Schematic", "Java world", "Bedrock world", "Axiom blueprint"];
+const BBB_FILE_MAX = 200_000_000;
+
+export type FormAnswer = { label: string; value: string; warning?: string };
+
+// Категории ChunkFactory — со скриншота 27.12, список там был не до конца.
+const CF_CATEGORIES: Record<string, string> = {
+  Lobby: "Lobbies", Hub: "Hubs", "Adventure map": "Adventure Maps", "Minigame arena": "Arenas",
+};
+const CF_TAGS_MIN = 6;
+
+function chunkfactoryAnswers(source: ListingSource, specs: ProductSpecs): FormAnswer[] {
+  const tags = [
+    ...new Set([...specs.tags, ...specs.mapTypes, ...specs.themes, ...specs.gameModes].map((t) => t.toLowerCase())),
+  ];
+  return [
+    { label: "Category", value: specs.mapTypes.flatMap((t) => CF_CATEGORIES[t] ?? [])[0] ?? "Pick by hand" },
+    { label: "Version number", value: "1.0" },
+    {
+      label: "Price range",
+      value: source.price ?? "Set the price",
+      warning: "Two boxes, lowest and highest. How they use the range isn't explained.",
+    },
+    {
+      label: "Theme",
+      value: specs.themes.join(", ") || "Required, pick by hand",
+      warning: "Their names differ, pick the closest.",
+    },
+    { label: "Minecraft version", value: specs.mcVersions.join(", ") || "Required, pick by hand" },
+    { label: "Length, height, width", value: "Required, in blocks", warning: "Our site doesn't store them." },
+    {
+      label: "Tags",
+      value: tags.join(", ") || "Add at least 6",
+      ...(tags.length < CF_TAGS_MIN ? { warning: `They need at least ${CF_TAGS_MIN}. Add ${CF_TAGS_MIN - tags.length} more.` } : {}),
+    },
+  ];
+}
+
+/** Что выбрать в полях формы. Пусто — форму площадки мы ещё не видели. */
+export function formAnswers(key: PlatformKey, source: ListingSource): FormAnswer[] {
+  const { specs } = source;
+  if (!specs) return [];
+  if (key === "chunkfactory") return chunkfactoryAnswers(source, specs);
+  if (key !== "bbb") return [];
+  const blank = "Leave blank";
+  const mapped = (values: string[], dict: Record<string, string>) => values.flatMap((v) => dict[v] ?? []);
+  const tags = specs.tags.length ? specs.tags : [...specs.mapTypes, ...specs.themes].map((t) => t.toLowerCase());
+  const formats = specs.fileFormats.filter((f) => BBB_FORMATS.includes(f));
+  const answers: FormAnswer[] = [
+    { label: "Tags", value: [...new Set(tags)].join(", ") || "Add at least one" },
+    // Тип у них один, режимов до трёх, тем до двух.
+    { label: "Type", value: mapped(specs.mapTypes, BBB_TYPES)[0] ?? blank },
+    { label: "Game mode", value: specs.gameModes.filter((m) => BBB_MODES.includes(m)).slice(0, 3).join(", ") || blank },
+    { label: "Theme", value: mapped(specs.themes, BBB_THEMES).slice(0, 2).join(", ") || blank },
+    { label: "Size", value: specs.mapSize ?? "No selection" },
+    { label: "File formats", value: formats.join(", ") || "Required, pick by hand" },
+    {
+      label: "Versions",
+      value: specs.mcVersions.join(", ") || "Required, pick by hand",
+      warning: "Tick only the ones you tested: a wrong version can mean a refund.",
+    },
+    { label: "Free or paid", value: source.priceCents === 0 ? "Allow free downloads" : `Paid, ${source.price ?? "set the price"}` },
+  ];
+  if (specs.fileSizeBytes !== null) {
+    answers.push({
+      label: "Map file",
+      value: `${(specs.fileSizeBytes / 1_000_000).toFixed(1)} MB`,
+      ...(specs.fileSizeBytes > BBB_FILE_MAX ? { warning: "Over their 200 MB limit." } : {}),
+    });
+  }
+  return answers;
+}
+
+/** Ссылка на наш сайт с меткой площадки: в PostHog видно, откуда пришли. */
+function tracked(path: string, source: string): string {
+  return `${SITE_URL}${path}?utm_source=${source}`;
+}
+
+export function buildListing(key: PlatformKey, source: ListingSource): Listing {
+  const { format, ownLinks } = PLATFORMS[key];
+  const description = convertHtml(source.descriptionHtml, format, ownLinks);
+  const summary = convertHtml(plainToHtml(source.summary), format, ownLinks);
+  const oneLine = convertHtml(plainToHtml(source.summary), "text", ownLinks).replace(/\s+/g, " ");
+  const factLines = source.facts.map((f) => `${f.label}: ${f.value}`);
+  const join = (parts: string[]) => parts.filter(Boolean).join("\n\n");
+  const bbList = (title: string) =>
+    factLines.length ? `[b]${title}[/b]\n[list]\n${factLines.map((l) => `[*]${l}`).join("\n")}\n[/list]` : "";
+
+  switch (key) {
+    // Игроки: сначала сама постройка, в конце — где взять и как заказать.
+    case "pmc": {
+      const path = source.kind === "map" ? `/marketplace/${source.slug}` : `/portfolio/${source.slug}`;
+      const label =
+        source.kind === "work" ? "See it on our website" : source.priceCents === 0 ? "Download it free" : "Get this map";
+      return {
+        title: source.title,
+        body: join([
+          summary,
+          description,
+          bbList("Details"),
+          `[url=${tracked(path, "planetminecraft")}]${label}[/url]`,
+          `[b]Commissions are open[/b]\n[url=${tracked("/contact", "planetminecraft")}]Order your own build[/url]\n[url=${DISCORD_INVITE}]Join our Discord[/url]`,
+        ]),
+      };
+    }
+    // Владельцы серверов: сначала что внутри, потом рассказ. Краткое описание —
+    // отдельным полем формы и в одну строку, поэтому в тексте его нет.
+    case "bbb":
+      return {
+        title: source.title,
+        summary: oneLine,
+        body: join([bbList("What you get"), description]),
+      };
+    // Характеристики в конце: MCModels просит назвать типы файлов и версии.
+    case "mcmodels":
+      return { title: source.title, body: join([summary, description, factLines.map((l) => `- ${l}`).join("\n")]) };
+    // Краткое описание — их поле Tag line. Рассказ первым, характеристики
+    // следом: их FAQ просит размер и версию Minecraft.
+    case "chunkfactory":
+      return { title: source.title, summary: oneLine, body: join([description, bbList("Details")]) };
+  }
+}

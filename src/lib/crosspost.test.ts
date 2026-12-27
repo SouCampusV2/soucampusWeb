@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { buildListing, convertHtml, forbiddenMentions, formAnswers, plainToHtml, PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
+
+const source: ListingSource = {
+  kind: "map",
+  slug: "hollow-wharf",
+  title: "Hollow Wharf",
+  summary: "A foggy pirate harbour.",
+  descriptionHtml:
+    '<h2>Inside</h2><p>Ships &amp; <strong>taverns</strong>.</p><ul><li><p>Docks</p></li><li><p>Caves</p></li></ul><p>See <a href="/marketplace">our shop</a> or https://soucampus.online/contact</p>',
+  images: [],
+  priceCents: 300,
+  facts: [
+    { label: "Minecraft", value: "1.21" },
+    { label: "Files", value: "Java world" },
+  ],
+};
+
+describe("convertHtml", () => {
+  it("turns the description into BBCode", () => {
+    expect(convertHtml(source.descriptionHtml, "bbcode", true)).toBe(
+      "[b]Inside[/b]\n\nShips & [b]taverns[/b].\n\n[list]\n[*]Docks\n[*]Caves\n[/list]\n\nSee [url=https://soucampus.online/marketplace]our shop[/url] or https://soucampus.online/contact",
+    );
+  });
+
+  it("numbers ordered lists in plain text", () => {
+    expect(convertHtml("<ol><li>One</li><li>Two</li></ol>", "text", false)).toBe("1. One\n2. Two");
+  });
+
+  it("drops pictures and keeps escaped angle brackets", () => {
+    expect(convertHtml('<p>a &lt;b&gt;</p><img src="x">', "text", false)).toBe("a <b>");
+  });
+});
+
+describe("buildListing", () => {
+  it("gives every platform its own text", () => {
+    const bodies = PLATFORM_KEYS.map((key) => buildListing(key, source).body);
+    expect(new Set(bodies).size).toBe(PLATFORM_KEYS.length);
+  });
+
+  it("never leaves our links where they are banned", () => {
+    for (const key of ["bbb", "mcmodels", "chunkfactory"] as const) {
+      const { body } = buildListing(key, source);
+      expect(body).not.toMatch(/https?:|soucampus\.online|discord/i);
+      expect(body).toContain("our shop");
+    }
+  });
+
+  it("sends Planet Minecraft readers to the map page and Discord", () => {
+    const { body } = buildListing("pmc", source);
+    expect(body).toContain("[url=https://soucampus.online/marketplace/hollow-wharf?utm_source=planetminecraft]Get this map[/url]");
+    expect(body).toContain("Join our Discord");
+    expect(buildListing("pmc", { ...source, priceCents: 0 }).body).toContain("Download it free");
+    expect(buildListing("pmc", { ...source, kind: "work" }).body).toContain("/portfolio/hollow-wharf?");
+  });
+
+  it("puts what is inside first on BuiltByBit", () => {
+    const { body } = buildListing("bbb", source);
+    expect(body.indexOf("What you get")).toBeLessThan(body.indexOf("taverns"));
+  });
+
+  it("gives BuiltByBit the summary as its own one-line field", () => {
+    const listing = buildListing("bbb", { ...source, summary: "A foggy\nharbour. discord.gg/abc" });
+    expect(listing.summary).toBe("A foggy harbour.");
+    expect(listing.body).not.toContain("foggy");
+    expect(buildListing("pmc", source).summary).toBeUndefined();
+  });
+});
+
+describe("formAnswers", () => {
+  const specs = {
+    mcVersions: ["1.21"],
+    mapTypes: ["Hub", "Spawn"],
+    gameModes: ["Adventure", "Survival"],
+    themes: ["Desert", "Nordic", "Pirate", "Winter"],
+    mapSize: "Large",
+    fileFormats: ["Java world", "Litematica"],
+    tags: [],
+    fileSizeBytes: 250_000_000,
+    publishedAt: null,
+  };
+  const answer = (label: string, s: ListingSource = { ...source, specs, price: "€3" }) =>
+    formAnswers("bbb", s).find((a) => a.label === label);
+
+  it("picks only options BuiltByBit has, within its limits", () => {
+    expect(answer("Type")?.value).toBe("Spawn");
+    expect(answer("Game mode")?.value).toBe("Survival");
+    expect(answer("Theme")?.value).toBe("Viking, Pirate");
+    expect(answer("File formats")?.value).toBe("Java world");
+    expect(answer("Tags")?.value).toBe("hub, spawn, desert, nordic, pirate, winter");
+  });
+
+  it("shows the price and warns about a file that is too big", () => {
+    expect(answer("Free or paid")?.value).toBe("Paid, €3");
+    expect(answer("Free or paid", { ...source, specs, priceCents: 0 })?.value).toBe("Allow free downloads");
+    expect(answer("Map file")?.warning).toContain("200 MB");
+  });
+
+  it("stays empty for forms we haven't seen", () => {
+    expect(formAnswers("pmc", { ...source, specs })).toEqual([]);
+  });
+
+  it("counts the six tags ChunkFactory asks for", () => {
+    const cf = (s: typeof specs) => formAnswers("chunkfactory", { ...source, specs: s });
+    expect(cf(specs)[0]).toEqual({ label: "Category", value: "Hubs" });
+    expect(cf(specs).find((a) => a.label === "Tags")?.warning).toBeUndefined();
+    const few = { ...specs, mapTypes: ["Spawn"], gameModes: [], themes: ["Pirate"] };
+    expect(cf(few).find((a) => a.label === "Tags")?.warning).toContain("Add 4 more");
+  });
+});
+
+describe("forbiddenMentions", () => {
+  it("finds a link typed by hand", () => {
+    expect(forbiddenMentions("bbb", "Join discord.gg/abc")).toEqual(["discord.gg/abc"]);
+    expect(forbiddenMentions("pmc", "Join discord.gg/abc")).toEqual([]);
+  });
+});
+
+it("plainToHtml escapes text and keeps paragraphs", () => {
+  expect(plainToHtml("a < b\n\nc\nd")).toBe("<p>a &lt; b</p><p>c<br>d</p>");
+});
