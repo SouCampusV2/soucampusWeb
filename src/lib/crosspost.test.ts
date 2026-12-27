@@ -27,6 +27,10 @@ describe("convertHtml", () => {
     expect(convertHtml("<ol><li>One</li><li>Two</li></ol>", "text", false)).toBe("1. One\n2. Two");
   });
 
+  it("joins a list the editor split in two", () => {
+    expect(convertHtml("<ul><li>One</li></ul><ul><li>Two</li></ul>", "text", false)).toBe("- One\n- Two");
+  });
+
   it("drops pictures and keeps escaped angle brackets", () => {
     expect(convertHtml('<p>a &lt;b&gt;</p><img src="x">', "text", false)).toBe("a <b>");
   });

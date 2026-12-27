@@ -120,7 +120,69 @@ export type ListingSource = {
   specs?: ProductSpecs;
   /** Готовая строка цены: «€15». */
   price?: string;
+  /** Размер из текста описания: «150 × 150». */
+  size?: string;
+  /** Размер из самого .schem, вместе с воздухом вокруг (schem-size.ts). */
+  fileSize?: { length: number; height: number; width: number };
+  /** Картинки ВНУТРИ описания: их узнают по отпечатку файла. */
+  textImages?: { url: string; hash: string; role: ImageRole }[];
+  /** Названия остальных карт: в тексте этой им делать нечего. */
+  otherTitles?: string[];
 };
+
+/**
+ * Что делать с картинкой из описания сайта:
+ *   heading — баннер «About the build», становится заголовком;
+ *   covered — баннер, чей смысл уже есть текстом (характеристики, блоки);
+ *   picture — обычная картинка, остаётся там, где площадка это умеет;
+ *   skip    — убрать.
+ */
+export type ImageRole = "heading" | "covered" | "picture" | "skip";
+
+/** Баннеры владельца: файл один и тот же на всех картах (sha-256, начало). */
+export const KNOWN_BANNERS: Record<string, ImageRole> = {
+  caab19ca4a5bf4bc: "heading", // About the build
+  "45800bb8193af84a": "covered", // Want something custom?
+  f996470c65a68ed1: "covered", // Any problem?
+};
+const HEADING_TEXT = "About the build";
+
+/** Готовый кусок текста в конце поста. Один на все карты, свой у площадки. */
+export type Block = { id: string; title: string; text: string; on: boolean };
+
+const block = (id: string, title: string, text: string): Block => ({ id, title, text, on: true });
+
+/** То же, что на баннерах сайта, словами. Правки владельца — в браузере. */
+export function defaultBlocks(key: PlatformKey): Block[] {
+  if (key === "pmc") {
+    return [
+      block(
+        "custom",
+        "Want something custom?",
+        `[b]Want something custom?[/b]\nArenas, spawns, lobbies or whole worlds. Tell me your idea on Discord and I'll build it for your server. €25 off your first order on builds over 250×250.\n[url=${tracked("/contact", "planetminecraft")}]Order a build[/url]`,
+      ),
+      block(
+        "support",
+        "Any problem?",
+        `[b]Any problem?[/b]\nSomething doesn't paste right or a file is missing? Open a ticket and I'll sort it out within 24 hours.\n[url=${DISCORD_INVITE}]Join our Discord[/url]`,
+      ),
+    ];
+  }
+  const heading = PLATFORMS[key].format === "bbcode" ? "[b]Any problem?[/b]" : "Any problem?";
+  return [
+    block(
+      "support",
+      "Any problem?",
+      `${heading}\nSomething doesn't paste right or a file is missing? Message me here and I'll sort it out within 24 hours.`,
+    ),
+  ];
+}
+
+/** «Size: 150 × 150 blocks» в тексте → «150 × 150». */
+export function findSize(text: string): string | undefined {
+  const m = /size[^\n\d]{0,20}(\d{2,4})\s*[x×х*]\s*(\d{2,4})(?:\s*[x×х*]\s*(\d{2,4}))?/i.exec(text);
+  return m ? m.slice(1).filter(Boolean).join(" × ") : undefined;
+}
 
 /** summary — только там, где у формы есть отдельное поле под него. */
 export type Listing = { title: string; summary?: string; body: string };
@@ -154,9 +216,15 @@ const URL_IN_TEXT = /(?:https?:\/\/|www\.)\S+|\b(?:soucampus\.online|discord\.gg
  * ⚠️ Вход ОБЯЗАН пройти sanitizeDescription: там тег всегда закрыт, а «<» в
  * тексте записан как &lt;. Только поэтому разбор по тегам здесь годится.
  *
- * Картинки выбрасываются: на площадки они грузятся в галерею руками.
+ * Картинки решает image: что вернёт, то и встанет на их место. Без него они
+ * выбрасываются.
  */
-export function convertHtml(html: string, format: Format, ownLinks: boolean): string {
+export function convertHtml(
+  html: string,
+  format: Format,
+  ownLinks: boolean,
+  image: (url: string) => string = () => "",
+): string {
   const bb = format === "bbcode";
   const inline: Record<string, [string, string]> = bb
     ? { strong: ["[b]", "[/b]"], em: ["[i]", "[/i]"], s: ["[s]", "[/s]"] }
@@ -166,7 +234,9 @@ export function convertHtml(html: string, format: Format, ownLinks: boolean): st
   // Открытая ссылка: где начался её текст и куда она ведёт.
   let link: { at: number; href: string } | null = null;
 
-  for (const token of html.match(/<[^>]+>|[^<]+/g) ?? []) {
+  // Два списка подряд — след редактора: на сайте разрыва не видно.
+  const joined = html.replace(/<\/ul>\s*(?:<p>\s*<\/p>\s*)?<ul[^>]*>/gi, "");
+  for (const token of joined.match(/<[^>]+>|[^<]+/g) ?? []) {
     if (token[0] !== "<") {
       const text = decode(token).replace(/\s+/g, " ");
       // Пробелы между блоками — форматирование HTML, а не текст.
@@ -201,7 +271,8 @@ export function convertHtml(html: string, format: Format, ownLinks: boolean): st
       const list = lists[lists.length - 1];
       if (list) list.n += 1;
       out += bb ? "\n[*]" : `\n${list?.ordered ? `${list.n}.` : "-"} `;
-    } else if (tag === "tr" && closing) out += "\n";
+    } else if (tag === "img") out += image(decode(/src="([^"]*)"/i.exec(token)?.[1] ?? ""));
+    else if (tag === "tr" && closing) out += "\n";
     else if ((tag === "td" || tag === "th") && closing) out += "  ";
     else if (tag === "a") {
       if (!closing) {
@@ -210,14 +281,27 @@ export function convertHtml(html: string, format: Format, ownLinks: boolean): st
       } else if (link) {
         const text = out.slice(link.at);
         out = out.slice(0, link.at);
-        if (!ownLinks || !link.href) out += text;
+        // Ссылка вокруг выброшенного баннера: подписи не осталось.
+        if (!text.trim()) out += "";
+        else if (!ownLinks || !link.href) out += text;
         else if (bb) out += `[url=${link.href}]${text}[/url]`;
         else out += text === link.href ? text : `${text} (${link.href})`;
         link = null;
       }
     }
   }
-  if (!ownLinks) out = out.replace(URL_IN_TEXT, "");
+  if (!ownLinks) {
+    out = out
+      .split("\n")
+      .map((line) => {
+        const clean = line.replace(URL_IN_TEXT, "");
+        // «More information: <ссылка>» без ссылки ничего не говорит.
+        return clean !== line && /:\s*$/.test(clean) ? "" : clean;
+      })
+      .join("\n")
+      // Писать автору на площадке можно и нужно там же.
+      .replace(/\bon (?:my |our )?Discord\b/gi, "here");
+  }
   return out
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -227,7 +311,8 @@ export function convertHtml(html: string, format: Format, ownLinks: boolean): st
 /** Что из текста площадка не пропустит. Для правок руками — предупреждение. */
 export function forbiddenMentions(key: PlatformKey, text: string): string[] {
   if (PLATFORMS[key].ownLinks) return [];
-  return [...new Set(text.match(URL_IN_TEXT) ?? [])];
+  const rest = text.replace(URL_IN_TEXT, "");
+  return [...new Set([...(text.match(URL_IN_TEXT) ?? []), ...(rest.match(/\bdiscord\b/gi) ?? [])])];
 }
 
 // Наши словари (product-specs.ts) → варианты формы BuiltByBit, сняты с неё
@@ -252,6 +337,20 @@ const CF_CATEGORIES: Record<string, string> = {
 };
 const CF_TAGS_MIN = 6;
 
+/** X, Y, Z: точные — из файла, иначе из текста описания. */
+function sizeAnswer({ fileSize, size }: ListingSource): FormAnswer {
+  const label = "Length, height, width";
+  if (fileSize) {
+    return {
+      label,
+      value: `${fileSize.length}, ${fileSize.height}, ${fileSize.width}`,
+      warning: "Read from the .schem, with the air around the build.",
+    };
+  }
+  if (size) return { label, value: `${size} from the text`, warning: "Height isn't on the site: //size in the game shows it." };
+  return { label, value: "Required, in blocks", warning: "Select the build in the game and run //size." };
+}
+
 function chunkfactoryAnswers(source: ListingSource, specs: ProductSpecs): FormAnswer[] {
   const tags = [
     ...new Set([...specs.tags, ...specs.mapTypes, ...specs.themes, ...specs.gameModes].map((t) => t.toLowerCase())),
@@ -270,7 +369,7 @@ function chunkfactoryAnswers(source: ListingSource, specs: ProductSpecs): FormAn
       warning: "Their names differ, pick the closest.",
     },
     { label: "Minecraft version", value: specs.mcVersions.join(", ") || "Required, pick by hand" },
-    { label: "Length, height, width", value: "Required, in blocks", warning: "Our site doesn't store them." },
+    sizeAnswer(source),
     {
       label: "Tags",
       value: tags.join(", ") || "Add at least 6",
@@ -319,9 +418,18 @@ function tracked(path: string, source: string): string {
   return `${SITE_URL}${path}?utm_source=${source}`;
 }
 
-export function buildListing(key: PlatformKey, source: ListingSource): Listing {
+export function buildListing(key: PlatformKey, source: ListingSource, blocks = defaultBlocks(key)): Listing {
   const { format, ownLinks } = PLATFORMS[key];
-  const description = convertHtml(source.descriptionHtml, format, ownLinks);
+  const description = convertHtml(source.descriptionHtml, format, ownLinks, (url) => {
+    const role = source.textImages?.find((i) => i.url === url)?.role ?? "skip";
+    if (format !== "bbcode") return "";
+    if (role === "heading") return `\n\n[b]${HEADING_TEXT}[/b]\n\n`;
+    return role === "picture" ? `\n\n[img]${new URL(url, SITE_URL).href}[/img]\n\n` : "";
+  })
+    // Заголовок-баннер, под которым сразу другой заголовок, ничего не открывает.
+    .replace(new RegExp(`\\[b\\]${HEADING_TEXT}\\[/b\\]\\s*(?=\\[b\\]|$)`, "g"), "")
+    .trim();
+  const extras = blocks.filter((b) => b.on).map((b) => b.text.trim());
   const summary = convertHtml(plainToHtml(source.summary), format, ownLinks);
   const oneLine = convertHtml(plainToHtml(source.summary), "text", ownLinks).replace(/\s+/g, " ");
   const factLines = source.facts.map((f) => `${f.label}: ${f.value}`);
@@ -342,7 +450,7 @@ export function buildListing(key: PlatformKey, source: ListingSource): Listing {
           description,
           bbList("Details"),
           `[url=${tracked(path, "planetminecraft")}]${label}[/url]`,
-          `[b]Commissions are open[/b]\n[url=${tracked("/contact", "planetminecraft")}]Order your own build[/url]\n[url=${DISCORD_INVITE}]Join our Discord[/url]`,
+          ...extras,
         ]),
       };
     }
@@ -352,14 +460,14 @@ export function buildListing(key: PlatformKey, source: ListingSource): Listing {
       return {
         title: source.title,
         summary: oneLine,
-        body: join([bbList("What you get"), description]),
+        body: join([bbList("What you get"), description, ...extras]),
       };
     // Характеристики в конце: MCModels просит назвать типы файлов и версии.
     case "mcmodels":
-      return { title: source.title, body: join([summary, description, factLines.map((l) => `- ${l}`).join("\n")]) };
+      return { title: source.title, body: join([summary, description, factLines.length ? ["Details", ...factLines.map((l) => `- ${l}`)].join("\n") : "", ...extras]) };
     // Краткое описание — их поле Tag line. Рассказ первым, характеристики
     // следом: их FAQ просит размер и версию Minecraft.
     case "chunkfactory":
-      return { title: source.title, summary: oneLine, body: join([description, bbList("Details")]) };
+      return { title: source.title, summary: oneLine, body: join([description, bbList("Details"), ...extras]) };
   }
 }

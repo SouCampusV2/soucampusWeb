@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminUser } from "@/lib/admin";
-import { getCrosspostItems, sourceFromProduct, sourceFromProject } from "@/lib/crosspost-source";
+import { discordPreview, fullSourceFromProduct, getCrosspostItems, sourceFromProject } from "@/lib/crosspost-source";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { BUTTON_COLORS, BUTTON_PILL, INLINE_LINK, NEW_TAB } from "@/components/Button";
+import { INLINE_LINK, NEW_TAB } from "@/components/Button";
 import { CrosspostKit } from "@/components/CrosspostKit";
 import { ZoomImage } from "@/components/ZoomImage";
 
@@ -26,23 +26,25 @@ export default async function AdminCrosspostPage({
   const admin = await getAdminUser();
   if (!admin) notFound();
 
-  const { products, projects } = await getCrosspostItems(admin);
+  const { products, projects, allProducts } = await getCrosspostItems(admin);
 
   if (productSlug || from) {
     const product = products.find((p) => p.slug === productSlug);
     const project = productSlug ? undefined : projects.find((p) => p.slug === from);
-    const source = product ? sourceFromProduct(product) : project ? sourceFromProject(project) : null;
+    const source = product ? await fullSourceFromProduct(product, allProducts) : project ? sourceFromProject(project) : null;
     if (!source) notFound();
 
     const { data: posts, error } = await getSupabaseAdmin()
       .from("discord_posts")
-      .select("id, status")
+      .select("id, status, post")
       .eq(product ? "product_slug" : "project_slug", source.slug)
       .order("updated_at", { ascending: false });
     if (error) console.warn(`discord_posts недоступна: ${error.message}`);
     // Опубликованный важнее свежего черновика: вопрос здесь — «ушло или нет».
     const post = posts?.find((p) => p.status === "published") ?? posts?.[0];
     const newPost = product ? `product=${encodeURIComponent(source.slug)}` : `from=${encodeURIComponent(source.slug)}`;
+
+    const editHref = `/admin/${product ? "products" : "portfolio"}/${encodeURIComponent(source.slug)}/edit`;
 
     return (
       <Shell>
@@ -53,33 +55,24 @@ export default async function AdminCrosspostPage({
           ← All builds
         </Link>
         <h2 className="mt-6 text-xl font-bold text-zinc-950 dark:text-zinc-50">{source.title}</h2>
-        <ul className="mt-4 divide-y divide-zinc-200 rounded-3xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 text-sm">
-            <span className="flex-1 font-semibold text-zinc-950 dark:text-zinc-50">Site</span>
-            <span className="text-zinc-500 dark:text-zinc-400">Live</span>
-            <Link
-              href={product ? `/marketplace/${source.slug}` : `/portfolio/${source.slug}`}
-              {...NEW_TAB}
-              className={INLINE_LINK}
-            >
-              Open
-            </Link>
-          </li>
-          <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 text-sm">
-            <span className="flex-1 font-semibold text-zinc-950 dark:text-zinc-50">Discord</span>
-            <span className="text-zinc-500 dark:text-zinc-400">
-              {post?.status === "published" ? "Posted" : post ? "Draft" : "Not posted"}
-            </span>
-            <Link
-              href={`/admin/discord?tab=showcase&${post ? `post=${post.id}` : newPost}`}
-              {...NEW_TAB}
-              className={post?.status === "published" ? INLINE_LINK : `${BUTTON_PILL} ${BUTTON_COLORS.primary}`}
-            >
-              {post?.status === "published" ? "Open the post" : "Check and publish"}
-            </Link>
-          </li>
-        </ul>
-        <CrosspostKit key={`${source.kind}-${source.slug}`} source={source} aiReady={Boolean(process.env.MISTRAL_API_KEY)} />
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+          The text comes from{" "}
+          <Link href={product ? `/marketplace/${source.slug}` : `/portfolio/${source.slug}`} {...NEW_TAB} className={INLINE_LINK}>
+            the page on our site
+          </Link>
+          .
+        </p>
+        <CrosspostKit
+          key={`${source.kind}-${source.slug}`}
+          source={source}
+          aiReady={Boolean(process.env.MISTRAL_API_KEY)}
+          editHref={editHref}
+          discord={{
+            ...discordPreview(product ? { product } : { project: project! }, post?.post),
+            href: `/admin/discord?tab=showcase&${post ? `post=${post.id}` : newPost}`,
+            status: post?.status === "published" ? "Posted" : post ? "Draft" : "Not posted",
+          }}
+        />
       </Shell>
     );
   }
@@ -146,8 +139,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">Post everywhere</h1>
       <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-        One build, a separate text for every platform. Discord is posted from here; on the others you paste the
-        text and submit the form yourself.
+        See how one build looks on every platform. Discord is posted from here. On the others you paste the text
+        and submit the form yourself.
       </p>
       {children}
     </div>

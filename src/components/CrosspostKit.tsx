@@ -2,46 +2,65 @@
 
 import { useState } from "react";
 import { ArrowSquareOut, Check, CircleNotch, Copy, DownloadSimple, Sparkle } from "@phosphor-icons/react";
-import { BUTTON_COLORS, BUTTON_PILL, NEW_TAB, TOGGLE_PILL_COLORS } from "@/components/Button";
+import { BUTTON_COLORS, BUTTON_PILL, INLINE_LINK, NEW_TAB, TOGGLE_PILL_COLORS } from "@/components/Button";
+import DiscordPreview from "@/components/DiscordPreview";
 import { TextField } from "@/components/MapFormParts";
+import { PlatformPreview } from "@/components/PlatformPreview";
 import { ZoomImage } from "@/components/ZoomImage";
 import { useHydrated } from "@/lib/useHydrated";
 import {
   buildListing,
-  forbiddenMentions,
+  defaultBlocks,
   formAnswers,
   PLATFORM_KEYS,
   PLATFORMS,
+  type Block,
+  type ImageRole,
   type Listing,
   type ListingSource,
   type PlatformKey,
 } from "@/lib/crosspost";
+import { draftProblems, siteProblems } from "@/lib/crosspost-checks";
+import type { ShowcasePost } from "@/lib/discord-showcase";
 
-// Тексты и картинки для площадок без API (/admin/crosspost).
+// Рабочее место /admin/crosspost: превью поста на каждой площадке, правка,
+// сохранённые блоки.
 //
-// Правки и отметка «Posted» живут в localStorage этого браузера: первая
-// версия, миграции ради неё не заводили. Другой компьютер их не увидит.
+// Текст собирается из описания сайта на лету и хранится, только если его
+// поправили руками: иначе правка карты на сайте сюда бы не дошла.
+//
+// Всё сохранённое живёт в localStorage этого браузера, миграции ради него не
+// заводили. Другой компьютер правок не увидит, а исходные блоки — увидит:
+// они в lib/crosspost.ts.
 
-/** ai — текст в полях написал ИИ: у BuiltByBit об этом спрашивает форма. */
-type Draft = Listing & { posted: boolean; ai?: boolean };
+type AiText = Pick<ListingSource, "title" | "summary" | "descriptionHtml">;
+type Draft = {
+  /** Описание, которое переписал ИИ. Нет — берётся с сайта. */
+  ai?: AiText;
+  /** Правка руками: заменяет всё собранное. */
+  edited?: Listing;
+  posted?: boolean;
+};
+type Tab = "discord" | PlatformKey;
+type View = "preview" | "edit" | "blocks";
 
-const storageKey = (s: ListingSource, key: PlatformKey) => `crosspost:${s.kind}:${s.slug}:${key}`;
+const draftKey = (s: ListingSource, key: PlatformKey) => `crosspost2:${s.kind}:${s.slug}:${key}`;
+const blocksKey = (key: PlatformKey) => `crosspost:blocks:${key}`;
+const ROLES_KEY = "crosspost:pictures";
 
-function readDraft(source: ListingSource, key: PlatformKey): Draft {
-  const fresh = { ...buildListing(key, source), posted: false };
+function read<T>(key: string, fallback: T): T {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey(source, key)) ?? "null") as Partial<Draft> | null;
-    return {
-      title: typeof saved?.title === "string" ? saved.title : fresh.title,
-      // Поле есть, только если оно есть у площадки.
-      summary:
-        fresh.summary !== undefined && typeof saved?.summary === "string" ? saved.summary : fresh.summary,
-      body: typeof saved?.body === "string" ? saved.body : fresh.body,
-      posted: saved?.posted === true,
-      ai: saved?.ai === true,
-    };
+    return (JSON.parse(window.localStorage.getItem(key) ?? "null") as T | null) ?? fallback;
   } catch {
-    return fresh;
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Хранилище закрыто — правка проживёт до ухода со страницы.
   }
 }
 
@@ -76,43 +95,161 @@ async function saveAsJpg(url: string, name: string, maxBytes = Infinity): Promis
   setTimeout(() => URL.revokeObjectURL(href), 10_000);
 }
 
-export function CrosspostKit({ source, aiReady }: { source: ListingSource; aiReady: boolean }) {
-  // Черновики — в браузере: до гидратации показать их нечем.
+export type DiscordState = {
+  post: ShowcasePost;
+  color: number;
+  /** Редактор поста: там кнопка Publish. */
+  href: string;
+  status: "Posted" | "Draft" | "Not posted";
+};
+
+type KitProps = { source: ListingSource; aiReady: boolean; discord: DiscordState; editHref: string };
+
+export function CrosspostKit(props: KitProps) {
+  // Правки — в браузере: до гидратации показать их нечем.
   const hydrated = useHydrated();
   if (!hydrated) {
     return <div className="mt-8 h-96 animate-pulse rounded-3xl bg-zinc-950/[0.04] dark:bg-zinc-50/[0.05]" />;
   }
-  return <Kit source={source} aiReady={aiReady} />;
+  return <Kit {...props} />;
 }
 
-function Kit({ source, aiReady }: { source: ListingSource; aiReady: boolean }) {
-  const keys = PLATFORM_KEYS.filter((key) => source.kind === "map" || PLATFORMS[key].takesWorks);
-  const [active, setActive] = useState<PlatformKey>(keys[0]);
-  const [drafts, setDrafts] = useState(
-    () => Object.fromEntries(keys.map((key) => [key, readDraft(source, key)])) as Record<PlatformKey, Draft>,
+const byKey = <T,>(keys: PlatformKey[], make: (key: PlatformKey) => T) =>
+  Object.fromEntries(keys.map((key) => [key, make(key)])) as Record<PlatformKey, T>;
+
+const ROLE_LABELS: Record<ImageRole, string> = {
+  heading: "Title “About the build”",
+  covered: "Banner: said in words",
+  picture: "Keep as a picture",
+  skip: "Leave out",
+};
+
+function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
+  const keys = PLATFORM_KEYS.filter((key) => original.kind === "map" || PLATFORMS[key].takesWorks);
+  const [tab, setTab] = useState<Tab>("discord");
+  const [view, setView] = useState<View>("preview");
+  const [drafts, setDrafts] = useState(() => byKey(keys, (key) => read<Draft>(draftKey(original, key), {})));
+  const [blocks, setBlocks] = useState(() =>
+    byKey(PLATFORM_KEYS, (key) => read<Block[]>(blocksKey(key), defaultBlocks(key))),
   );
+  const [roles, setRoles] = useState(() => read<Record<string, ImageRole>>(ROLES_KEY, {}));
+
+  const source: ListingSource = {
+    ...original,
+    textImages: original.textImages?.map((i) => ({ ...i, role: roles[i.hash] ?? i.role })),
+  };
+  const siteIssues = siteProblems(source);
+
+  function saveDraft(key: PlatformKey, next: Draft) {
+    setDrafts((current) => ({ ...current, [key]: next }));
+    write(draftKey(original, key), next);
+  }
+  function saveBlocks(key: PlatformKey, next: Block[]) {
+    setBlocks((current) => ({ ...current, [key]: next }));
+    write(blocksKey(key), next);
+  }
+  function saveRole(hash: string, role: ImageRole) {
+    const next = { ...roles, [hash]: role };
+    setRoles(next);
+    write(ROLES_KEY, next);
+  }
+
+  return (
+    <section className="mt-8">
+      {siteIssues.length > 0 && (
+        <div role="alert" className="mb-8 rounded-2xl border border-red-500/40 p-4 text-sm">
+          <p className="font-semibold text-zinc-950 dark:text-zinc-50">Fix this on the site first</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-700 dark:text-zinc-300">
+            {siteIssues.map((issue) => (
+              <li key={issue}>{issue}</li>
+            ))}
+          </ul>
+          <a href={editHref} {...NEW_TAB} className={`mt-3 inline-block font-medium ${INLINE_LINK}`}>
+            Open the editor
+          </a>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Platform">
+        {(["discord", ...keys] as Tab[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={key === tab}
+            onClick={() => setTab(key)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+              key === tab ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
+            }`}
+          >
+            {(key === "discord" ? discord.status === "Posted" : drafts[key].posted) && (
+              <Check size={14} weight="bold" aria-label="Posted" />
+            )}
+            {key === "discord" ? "Discord" : PLATFORMS[key].label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "discord" ? (
+        <div className="mt-6 max-w-2xl">
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Our site posts this one for you: open the editor and press Publish. Now: {discord.status.toLowerCase()}.
+          </p>
+          <a href={discord.href} {...NEW_TAB} className={`mb-6 mt-4 ${BUTTON_PILL} ${BUTTON_COLORS.primary}`}>
+            {discord.status === "Posted" ? "Open the post" : "Check and publish"}
+            <ArrowSquareOut size={16} weight="bold" aria-hidden />
+          </a>
+          <DiscordPreview post={discord.post} accentColor={discord.color} />
+        </div>
+      ) : (
+        <PlatformPanel
+          key={tab}
+          platform={tab}
+          source={source}
+          aiReady={aiReady}
+          view={view}
+          onView={setView}
+          draft={drafts[tab]}
+          onDraft={(next) => saveDraft(tab, next)}
+          blocks={blocks[tab]}
+          onBlocks={(next) => saveBlocks(tab, next)}
+          onRole={saveRole}
+        />
+      )}
+    </section>
+  );
+}
+
+function PlatformPanel({
+  platform: key,
+  source,
+  aiReady,
+  view,
+  onView,
+  draft,
+  onDraft,
+  blocks,
+  onBlocks,
+  onRole,
+}: {
+  platform: PlatformKey;
+  source: ListingSource;
+  aiReady: boolean;
+  view: View;
+  onView: (view: View) => void;
+  draft: Draft;
+  onDraft: (next: Draft) => void;
+  blocks: Block[];
+  onBlocks: (next: Block[]) => void;
+  onRole: (hash: string, role: ImageRole) => void;
+}) {
   const [saving, setSaving] = useState(false);
   const [imageNote, setImageNote] = useState<string | null>(null);
 
-  const platform = PLATFORMS[active];
-  const draft = drafts[active];
-  const answers = formAnswers(active, source);
-  const banned = forbiddenMentions(active, `${draft.title}\n${draft.summary ?? ""}\n${draft.body}`);
-  const tooLong = platform.titleMax !== undefined && draft.title.length > platform.titleMax;
-
-  function change(patch: Partial<Draft>) {
-    save(active, { ...draft, ...patch });
-  }
-
-  // Площадка — параметром: ответ ИИ идёт секунды, и вкладку успеют сменить.
-  function save(key: PlatformKey, next: Draft) {
-    setDrafts((current) => ({ ...current, [key]: next }));
-    try {
-      window.localStorage.setItem(storageKey(source, key), JSON.stringify(next));
-    } catch {
-      // Хранилище закрыто — правка проживёт до ухода со страницы.
-    }
-  }
+  const platform = PLATFORMS[key];
+  const listing = draft.edited ?? buildListing(key, { ...source, ...draft.ai }, blocks);
+  const answers = formAnswers(key, source);
+  const problems = draftProblems(key, source, listing, blocks);
+  const edit = (patch: Partial<Listing>) => onDraft({ ...draft, edited: { ...listing, ...patch } });
 
   async function savePictures() {
     setSaving(true);
@@ -133,97 +270,194 @@ function Kit({ source, aiReady }: { source: ListingSource; aiReady: boolean }) {
   }
 
   return (
-    <section className="mt-8">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Platform">
-        {keys.map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === active}
-            onClick={() => setActive(key)}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-              key === active ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
-            }`}
-          >
-            {drafts[key].posted && <Check size={14} weight="bold" aria-label="Posted" />}
-            {PLATFORMS[key].label}
-          </button>
-        ))}
-      </div>
-
+    <div className="mt-6">
+      <p className="max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
+        Nothing goes to {platform.label} by itself. Copy the text, open their form, paste and submit it there.
+      </p>
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-5">
-          {platform.ai && (
-            <AiWriter
-              key={active}
-              source={source}
-              platform={active}
-              hint={platform.ai}
-              ready={aiReady}
-              draft={draft}
-              onWrite={(next) => save(active, next)}
-            />
-          )}
-          <div className="space-y-2">
-            <TextField id="crosspost-title" label="Title" value={draft.title} onChange={(title) => change({ title })} />
-            {tooLong && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-                {draft.title.length} characters. {platform.label} takes up to {platform.titleMax}.
-              </p>
-            )}
-            <CopyButton key={`${active}-title`} text={draft.title} label="Copy title" />
-          </div>
-          {draft.summary !== undefined && (
-            <div className="space-y-2">
-              <TextField
-                id="crosspost-summary"
-                label="Summary"
-                hint="one line"
-                value={draft.summary}
-                onChange={(summary) => change({ summary })}
-              />
-              <CopyButton key={`${active}-summary`} text={draft.summary} label="Copy summary" />
-            </div>
-          )}
-          <div className="space-y-2">
-            <label
-              htmlFor="crosspost-body"
-              className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Description{" "}
-              <span className="font-normal text-zinc-500 dark:text-zinc-400">
-                {platform.format === "bbcode" ? "BBCode" : "Plain text"}
-              </span>
-            </label>
-            <textarea
-              id="crosspost-body"
-              rows={18}
-              value={draft.body}
-              onChange={(e) => change({ body: e.target.value })}
-              className="w-full rounded-2xl border border-zinc-950/[0.08] bg-transparent px-4 py-3 font-mono text-sm text-zinc-950 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25 dark:border-zinc-50/[0.08] dark:text-zinc-50"
-            />
-            {banned.length > 0 && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-                Remove outside links before posting: {banned.join(", ")}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <CopyButton key={`${active}-body`} text={draft.body} label="Copy description" />
+        <div className="min-w-0 space-y-5">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="View">
+            {(
+              [
+                ["preview", "Preview"],
+                ["edit", "Edit text"],
+                ["blocks", "Saved blocks"],
+              ] as [View, string][]
+            ).map(([id, label]) => (
               <button
+                key={id}
                 type="button"
-                onClick={() => change({ ...buildListing(active, source), ai: false })}
-                className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
+                aria-pressed={view === id}
+                onClick={() => onView(id)}
+                className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  view === id ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
+                }`}
               >
-                Start over
+                {label}
               </button>
-            </div>
+            ))}
           </div>
+
+          {problems.length > 0 && (
+            <ul role="alert" className="list-disc space-y-1 pl-5 text-sm text-red-600 dark:text-red-400">
+              {problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          )}
+
+          {view === "preview" && (
+            <>
+              <PlatformPreview platform={key} listing={listing} images={source.images} />
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                The text, its order and the pictures are exact. Fonts and layout on {platform.label} will differ.
+              </p>
+            </>
+          )}
+
+          {view === "edit" && (
+            <>
+              {platform.ai && (
+                <AiWriter
+                  source={source}
+                  platform={key}
+                  hint={platform.ai}
+                  ready={aiReady}
+                  draft={draft}
+                  onWrite={onDraft}
+                />
+              )}
+              <TextField id="crosspost-title" label="Title" value={listing.title} onChange={(title) => edit({ title })} />
+              {listing.summary !== undefined && (
+                <TextField
+                  id="crosspost-summary"
+                  label={key === "chunkfactory" ? "Tag line" : "Summary"}
+                  hint="one line"
+                  value={listing.summary}
+                  onChange={(summary) => edit({ summary })}
+                />
+              )}
+              <div>
+                <label htmlFor="crosspost-body" className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                  Description{" "}
+                  <span className="font-normal text-zinc-500 dark:text-zinc-400">
+                    {platform.format === "bbcode" ? "BBCode" : "Plain text"}
+                  </span>
+                </label>
+                <textarea
+                  id="crosspost-body"
+                  rows={22}
+                  value={listing.body}
+                  onChange={(e) => edit({ body: e.target.value })}
+                  className={`${TEXTAREA} font-mono`}
+                />
+              </div>
+              {(draft.edited || draft.ai) && (
+                <div className="space-y-2">
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    {draft.edited
+                      ? "Edited by hand: changes on the site and in saved blocks no longer reach this text."
+                      : "Written with AI: changes on the site no longer reach this text."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onDraft({ posted: draft.posted })}
+                    className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
+                  >
+                    Back to the site text
+                  </button>
+                </div>
+              )}
+              {platform.format === "bbcode" && !!source.textImages?.length && (
+                <div>
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Pictures inside the description</h3>
+                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    Your choice is remembered for the same picture on every map.
+                  </p>
+                  <ul className="mt-3 space-y-3">
+                    {source.textImages.map((img) => (
+                      <li key={img.url} className="flex flex-wrap items-center gap-3">
+                        <ZoomImage images={[img.url]} title="Picture from the description" className="h-14 w-40 rounded-lg bg-zinc-800">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- баннер целиком, без обрезки */}
+                          <img src={img.url} alt="" className="h-full w-full object-contain" />
+                        </ZoomImage>
+                        <select
+                          aria-label="What to do with this picture"
+                          value={img.role}
+                          onChange={(e) => onRole(img.hash, e.target.value as ImageRole)}
+                          className="cursor-pointer rounded-full border border-zinc-950/[0.08] bg-[#fbfbff] px-4 py-2 text-sm text-zinc-950 dark:border-zinc-50/[0.08] dark:bg-zinc-950 dark:text-zinc-50"
+                        >
+                          {(Object.keys(ROLE_LABELS) as ImageRole[]).map((role) => (
+                            <option key={role} value={role}>
+                              {ROLE_LABELS[role]}
+                            </option>
+                          ))}
+                        </select>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+
+          {view === "blocks" && (
+            <BlocksEditor
+              label={platform.label}
+              blocks={blocks}
+              onChange={onBlocks}
+              onReset={() => onBlocks(defaultBlocks(key))}
+              frozen={!!draft.edited}
+            />
+          )}
         </div>
 
         <aside className="space-y-6">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Before you post</h3>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">1. Copy</h3>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <CopyButton text={listing.title} label="Title" />
+              {listing.summary !== undefined && (
+                <CopyButton text={listing.summary} label={key === "chunkfactory" ? "Tag line" : "Summary"} />
+              )}
+              <CopyButton text={listing.body} label="Description" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">2. Pictures</h3>
+            <button
+              type="button"
+              onClick={savePictures}
+              disabled={saving}
+              className={`mt-2 ${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
+            >
+              {saving ? "Saving…" : `Save ${source.images.length} as JPG`}
+              <DownloadSimple size={16} weight="bold" aria-hidden />
+            </button>
+            <p aria-live="polite" className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+              {imageNote}
+            </p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">3. Post</h3>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <a href={platform.openUrl} {...NEW_TAB} className={`${BUTTON_PILL} ${BUTTON_COLORS.primary}`}>
+                Open {platform.label}
+                <ArrowSquareOut size={16} weight="bold" aria-hidden />
+              </a>
+              <button
+                type="button"
+                aria-pressed={!!draft.posted}
+                onClick={() => onDraft({ ...draft, posted: !draft.posted })}
+                className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-5 text-sm font-semibold transition-colors ${
+                  draft.posted ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
+                }`}
+              >
+                {draft.posted ? "Posted" : "Mark as posted"}
+                {draft.posted && <Check size={16} weight="bold" aria-hidden />}
+              </button>
+            </div>
+            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
               {platform.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
@@ -247,56 +481,81 @@ function Kit({ source, aiReady }: { source: ListingSource; aiReady: boolean }) {
               </dl>
             </div>
           )}
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Pictures</h3>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {source.images.map((url, i) => (
-                <ZoomImage
-                  key={url}
-                  images={source.images}
-                  index={i}
-                  title={source.title}
-                  className="aspect-video w-full rounded-lg"
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={savePictures}
-              disabled={saving}
-              className={`mt-3 ${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
-            >
-              <DownloadSimple size={16} weight="bold" aria-hidden />
-              {saving ? "Saving…" : "Save all as JPG"}
-            </button>
-            <p aria-live="polite" className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-              {imageNote}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a href={platform.openUrl} {...NEW_TAB} className={`${BUTTON_PILL} ${BUTTON_COLORS.primary}`}>
-              Open {platform.label}
-              <ArrowSquareOut size={16} weight="bold" aria-hidden />
-            </a>
-            <button
-              type="button"
-              aria-pressed={draft.posted}
-              onClick={() => change({ posted: !draft.posted })}
-              className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-5 text-sm font-semibold transition-colors ${
-                draft.posted ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
-              }`}
-            >
-              {draft.posted && <Check size={16} weight="bold" aria-hidden />}
-              {draft.posted ? "Posted" : "Mark as posted"}
-            </button>
-          </div>
         </aside>
       </div>
-    </section>
+    </div>
   );
 }
 
-/** Просит текст у /api/admin/crosspost и кладёт в поля. Публикует — человек. */
+const TEXTAREA =
+  "w-full rounded-2xl border border-zinc-950/[0.08] bg-transparent px-4 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25 dark:border-zinc-50/[0.08] dark:text-zinc-50 dark:placeholder:text-zinc-500";
+
+/** Куски текста в конце поста, общие для всех карт на этой площадке. */
+function BlocksEditor({
+  label,
+  blocks,
+  onChange,
+  onReset,
+  frozen,
+}: {
+  label: string;
+  blocks: Block[];
+  onChange: (next: Block[]) => void;
+  onReset: () => void;
+  frozen: boolean;
+}) {
+  const patch = (id: string, change: Partial<Block>) =>
+    onChange(blocks.map((b) => (b.id === id ? { ...b, ...change } : b)));
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        These go at the end of every post on {label}. Change one here and it changes for all builds.
+        {frozen && " This build's text was edited by hand, so blocks don't reach it."}
+      </p>
+      {blocks.map((b) => (
+        <div key={b.id} className="space-y-3 rounded-2xl border border-zinc-950/[0.08] p-4 dark:border-zinc-50/[0.08]">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-zinc-950 dark:text-zinc-50">
+            <input
+              type="checkbox"
+              checked={b.on}
+              onChange={(e) => patch(b.id, { on: e.target.checked })}
+              className="h-4 w-4 accent-orange-500"
+            />
+            {b.title}
+          </label>
+          <textarea
+            aria-label={`Text of ${b.title}`}
+            rows={5}
+            value={b.text}
+            onChange={(e) => patch(b.id, { text: e.target.value })}
+            className={`${TEXTAREA} font-mono`}
+          />
+          <button
+            type="button"
+            onClick={() => onChange(blocks.filter((other) => other.id !== b.id))}
+            className="cursor-pointer text-sm font-medium text-red-600 hover:underline dark:text-red-400"
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => onChange([...blocks, { id: crypto.randomUUID(), title: "Your block", text: "", on: true }])}
+          className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
+        >
+          Add a block
+        </button>
+        <button type="button" onClick={onReset} className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}>
+          Restore the originals
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Просит /api/admin/crosspost переписать описание с сайта под площадку. Публикует — человек. */
 function AiWriter({
   source,
   platform,
@@ -328,21 +587,21 @@ function AiWriter({
         body: JSON.stringify({ platform, kind: source.kind, slug: source.slug, notes }),
       });
       const data = (await res.json()) as {
-        listing?: Listing;
+        text?: AiText;
         sawPictures?: boolean;
         error?: string;
         message?: string;
       };
-      if (!res.ok || !data.listing) {
+      if (!res.ok || !data.text) {
         setMessage({ text: data.message ?? data.error ?? "Something went wrong.", bad: true });
         return;
       }
       setBefore(draft);
-      onWrite({ ...draft, ...data.listing, ai: true });
+      onWrite({ ai: data.text, posted: draft.posted });
       setMessage({
         text: data.sawPictures
-          ? "Done. Read it and fix anything that isn't true."
-          : "Done, without looking at the pictures. Read it and fix anything that isn't true.",
+          ? "Done. Check it in Preview and fix anything that isn't true."
+          : "Done, without looking at the pictures. Check it in Preview and fix anything that isn't true.",
       });
     } catch {
       setMessage({ text: "Couldn't reach the site. Try again.", bad: true });
@@ -364,7 +623,7 @@ function AiWriter({
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         placeholder="What is on the map, what matters most"
-        className="w-full rounded-2xl border border-zinc-950/[0.08] bg-transparent px-4 py-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25 dark:border-zinc-50/[0.08] dark:text-zinc-50 dark:placeholder:text-zinc-500"
+        className={TEXTAREA}
       />
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -373,7 +632,7 @@ function AiWriter({
           disabled={busy || !ready}
           className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
         >
-          {busy ? "Writing…" : "Write with AI"}
+          {busy ? "Writing…" : "Adapt with AI"}
           {busy ? (
             <CircleNotch size={16} weight="bold" aria-hidden className="animate-spin" />
           ) : (

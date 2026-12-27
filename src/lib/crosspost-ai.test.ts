@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
-import { aiAllowed, buildMessages, listingFromAnswer, writeListing } from "@/lib/crosspost-ai";
+import { buildListing, PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
+import { aiAllowed, buildMessages, textFromAnswer, writeListing } from "@/lib/crosspost-ai";
 
 const source: ListingSource = {
   kind: "map",
@@ -34,19 +34,19 @@ it("sends the notes and at most four absolute picture links", () => {
   expect(urls[1]).toBe("https://soucampus.online/portfolio/b.jpeg");
 });
 
-describe("listingFromAnswer", () => {
+describe("textFromAnswer", () => {
   it("keeps our facts, drops scripts and banned links", () => {
-    const listing = listingFromAnswer("bbb", source, answer);
-    expect(listing?.summary).toBe("A harbour in the fog.");
-    expect(listing?.body).toContain("Files: Java world");
-    expect(listing?.body).toContain("[b]taverns[/b]");
-    expect(listing?.body).not.toMatch(/alert|discord/);
+    const listing = buildListing("bbb", { ...source, ...textFromAnswer(answer) });
+    expect(listing.summary).toBe("A harbour in the fog.");
+    expect(listing.body).toContain("Files: Java world");
+    expect(listing.body).toContain("[b]taverns[/b]");
+    expect(listing.body).not.toMatch(/alert|discord/);
   });
 
   it("refuses a broken or empty answer", () => {
-    expect(listingFromAnswer("bbb", source, "sorry")).toBeNull();
-    expect(listingFromAnswer("bbb", source, "null")).toBeNull();
-    expect(listingFromAnswer("bbb", source, '{"title":"a","summary":"b","description":""}')).toBeNull();
+    expect(textFromAnswer("sorry")).toBeNull();
+    expect(textFromAnswer("null")).toBeNull();
+    expect(textFromAnswer('{"title":"a","summary":"b","description":""}')).toBeNull();
   });
 });
 
@@ -55,7 +55,7 @@ describe("writeListing", () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(reply(400)).mockResolvedValueOnce(reply(200, answer));
     vi.stubGlobal("fetch", fetchMock);
     const result = await writeListing("k", "pmc", source, "");
-    expect(result).toMatchObject({ sawPictures: false, listing: { title: "Hollow Wharf" } });
+    expect(result).toMatchObject({ sawPictures: false, text: { title: "Hollow Wharf" } });
     expect(fetchMock.mock.calls[1][1].body).not.toContain("image_url");
   });
 
