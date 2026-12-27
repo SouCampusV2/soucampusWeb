@@ -445,6 +445,9 @@ export const FILLABLE: PlatformKey[] = ["pmc", "bbb", "chunkfactory"];
 
 const mapped = (values: string[], dict: Record<string, string>) => values.flatMap((v) => dict[v] ?? []);
 
+/** Их минимум. Решение владельца 28.12: все платные карты там стоят столько. */
+const BBB_PRICE = "3.99";
+
 /** Варианты BuiltByBit словами с их формы. Тип один, режимов до трёх, тем до двух. */
 function bbbChoices(source: ListingSource, specs: ProductSpecs) {
   return {
@@ -455,6 +458,7 @@ function bbbChoices(source: ListingSource, specs: ProductSpecs) {
     formats: specs.fileFormats.filter((f) => BBB_FORMATS.includes(f)),
     versions: specs.mcVersions,
     free: source.priceCents === 0,
+    price: BBB_PRICE,
   };
 }
 
@@ -535,8 +539,8 @@ export function formAnswers(key: PlatformKey, source: ListingSource): FormAnswer
       ? { label: "Free or paid", value: "Allow free downloads" }
       : {
           label: "Free or paid",
-          value: `Paid, ${source.price ?? "set the price"}`,
-          warning: "The form takes US dollars, at least $3.99.",
+          value: `Paid, $${BBB_PRICE}`,
+          warning: "Their minimum. The price on our site stays as it is.",
         },
   ];
   if (specs.fileSizeBytes !== null) {

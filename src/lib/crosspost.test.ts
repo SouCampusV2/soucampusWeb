@@ -103,7 +103,7 @@ describe("formAnswers", () => {
   });
 
   it("shows the price and warns about a file that is too big", () => {
-    expect(answer("Free or paid")?.value).toBe("Paid, €3");
+    expect(answer("Free or paid")?.value).toBe("Paid, $3.99");
     expect(answer("Free or paid", { ...source, specs, priceCents: 0 })?.value).toBe("Allow free downloads");
     expect(answer("Map file")?.warning).toContain("200 MB");
   });
@@ -150,7 +150,7 @@ describe("fillData", () => {
     expect(formUrl("chunkfactory", source)).toContain("structures.14/add");
     expect(answers("bbb")).toEqual({
       type: ["Spawn"], modes: ["Survival"], themes: ["Sci-fi"], size: ["Large"], formats: ["Schematic"],
-      versions: specs.mcVersions, free: false,
+      versions: specs.mcVersions, free: false, price: "3.99",
     });
     expect(answers("chunkfactory")).toEqual({
       themes: ["Science Fiction"], versions: ["26.3", "1.21"], size: [150, null, 150], price: "3.00",
