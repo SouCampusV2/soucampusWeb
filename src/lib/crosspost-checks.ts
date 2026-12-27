@@ -42,11 +42,14 @@ export function siteProblems(source: ListingSource): string[] {
 
 /** Что не так в тексте для одной площадки. */
 export function draftProblems(key: PlatformKey, source: ListingSource, listing: Listing, blocks: Block[]): string[] {
-  const { label, titleMax } = PLATFORMS[key];
+  const { label, titleMax, summaryMax } = PLATFORMS[key];
   const text = [listing.title, listing.summary, listing.body].filter(Boolean).join("\n");
   const problems: string[] = [];
   if (titleMax !== undefined && listing.title.length > titleMax) {
     problems.push(`The title has ${listing.title.length} characters. ${label} takes up to ${titleMax}.`);
+  }
+  if (summaryMax !== undefined && listing.summary && listing.summary.length > summaryMax) {
+    problems.push(`The summary has ${listing.summary.length} characters. ${label} takes up to ${summaryMax}.`);
   }
   const banned = forbiddenMentions(key, text);
   if (banned.length) problems.push(`Remove before posting: ${banned.join(", ")}.`);

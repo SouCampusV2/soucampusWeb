@@ -139,8 +139,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">Post everywhere</h1>
       <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-        See how one build looks on every platform. Discord is posted from here. On the others you paste the text
-        and submit the form yourself.
+        See how one build looks on every platform. Discord is posted from here. The other forms are filled
+        by the Chrome extension, and you publish them yourself.
       </p>
       {children}
     </div>

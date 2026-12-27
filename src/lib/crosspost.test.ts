@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildListing, convertHtml, fillData, forbiddenMentions, formAnswers, plainToHtml, PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
+import { buildListing, convertHtml, fillData, forbiddenMentions, formAnswers, formUrl, plainToHtml, PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
 
 const source: ListingSource = {
   kind: "map",
@@ -114,7 +114,7 @@ describe("formAnswers", () => {
 
   it("counts the six tags ChunkFactory asks for", () => {
     const cf = (s: typeof specs) => formAnswers("chunkfactory", { ...source, specs: s });
-    expect(cf(specs)[0]).toEqual({ label: "Category", value: "Hubs" });
+    expect(cf(specs)[0]).toMatchObject({ label: "Category", value: "Hubs" });
     expect(cf(specs).find((a) => a.label === "Tags")?.warning).toBeUndefined();
     const few = { ...specs, mapTypes: ["Spawn"], gameModes: [], themes: ["Pirate"] };
     expect(cf(few).find((a) => a.label === "Tags")?.warning).toContain("Add 4 more");
@@ -131,12 +131,39 @@ it("leaves paid offers out of Planet Minecraft only", () => {
 
 describe("fillData", () => {
   const data = (priceCents: number) =>
-    JSON.parse(fillData("pmc", { ...source, priceCents, images: ["/a.png"] }, buildListing("pmc", source)));
+    fillData("pmc", { ...source, priceCents, images: ["/a.png"] }, buildListing("pmc", source));
   it("carries the text, full picture addresses and a link for free maps", () => {
     expect(data(0)).toMatchObject({ soucampus: 1, platform: "pmc", title: "Hollow Wharf", images: ["https://soucampus.online/a.png"] });
-    expect(data(0).link.url).toContain("/marketplace/hollow-wharf?utm_source=planetminecraft");
+    expect(data(0).link?.url).toContain("/marketplace/hollow-wharf?utm_source=planetminecraft");
     expect(data(300).link).toBeUndefined();
   });
+  it("answers the BuiltByBit and ChunkFactory forms in their own words", () => {
+    const specs = {
+      mcVersions: ["26.3", "1.21.11", "1.21.8"], mapTypes: ["Spawn", "Hub"], gameModes: ["Adventure", "Survival"],
+      themes: ["Futuristic", "Desert"], mapSize: "Large", fileFormats: ["Schematic", "Litematica"], tags: [],
+      fileSizeBytes: null, publishedAt: null,
+    };
+    const answers = (key: "bbb" | "chunkfactory", more = {}) =>
+      fillData(key, { ...source, specs, size: "150 × 150", ...more }, buildListing(key, source)).answers;
+    // Первый тип с известной категорией — Spawn, ближе всего Hubs.
+    expect(formUrl("chunkfactory", { ...source, specs })).toBe("https://chunkfactory.com/categories/hubs.5/add");
+    expect(formUrl("chunkfactory", source)).toContain("structures.14/add");
+    expect(answers("bbb")).toEqual({
+      type: ["Spawn"], modes: ["Survival"], themes: ["Sci-fi"], size: ["Large"], formats: ["Schematic"],
+      versions: specs.mcVersions, free: false,
+    });
+    expect(answers("chunkfactory")).toEqual({
+      themes: ["Science Fiction"], versions: ["26.3", "1.21"], size: [150, null, 150], price: "3.00",
+    });
+    expect(answers("chunkfactory", { fileSize: { length: 150, height: 90, width: 151 } })).toMatchObject({ size: [150, 90, 151] });
+  });
+
+  it("cuts a long summary at the end of a sentence", () => {
+    const summary = `Short first sentence. ${"x".repeat(100)}.`;
+    expect(buildListing("bbb", { ...source, summary }).summary).toBe("Short first sentence.");
+    expect(buildListing("pmc", { ...source, summary }).body).toContain("xxx");
+  });
+
   it("offers no paid work on Planet Minecraft", () => {
     expect(data(0).body).not.toContain("€25");
   });

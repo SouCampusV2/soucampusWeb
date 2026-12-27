@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowSquareOut, Check, CircleNotch, Copy, DownloadSimple, Sparkle } from "@phosphor-icons/react";
 import { BUTTON_COLORS, BUTTON_PILL, INLINE_LINK, NEW_TAB, TOGGLE_PILL_COLORS } from "@/components/Button";
 import DiscordPreview from "@/components/DiscordPreview";
+import { FillReport, useFormFiller, type Filler } from "@/components/FormFiller";
 import { TextField } from "@/components/MapFormParts";
 import { PlatformPreview } from "@/components/PlatformPreview";
 import { ZoomImage } from "@/components/ZoomImage";
@@ -14,6 +15,7 @@ import {
   FILLABLE,
   fillData,
   formAnswers,
+  formUrl,
   PLATFORM_KEYS,
   PLATFORMS,
   type Block,
@@ -42,6 +44,8 @@ type Draft = {
   /** Правка руками: заменяет всё собранное. */
   edited?: Listing;
   posted?: boolean;
+  /** Черновик, который расширение завело на площадке: второй раз открыть его же. */
+  formUrl?: string;
 };
 type Tab = "discord" | PlatformKey;
 type View = "preview" | "edit" | "blocks";
@@ -141,6 +145,24 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
     textImages: original.textImages?.map((i) => ({ ...i, role: roles[i.hash] ?? i.role })),
   };
   const siteIssues = siteProblems(source);
+  const listingFor = (key: PlatformKey) =>
+    drafts[key].edited ?? buildListing(key, { ...source, ...drafts[key].ai }, blocks[key]);
+
+  const filler = useFormFiller((key, url) => {
+    // Свой адрес черновика есть только у BuiltByBit, у остальных он до
+    // сохранения общий для всех.
+    if (key === "bbb") saveDraft(key, { ...drafts[key], formUrl: url });
+  });
+  const fill = (list: PlatformKey[]) =>
+    filler.fill(
+      list.map((key) => ({
+        url: drafts[key].formUrl ?? formUrl(key, source),
+        data: fillData(key, source, listingFor(key)),
+      })),
+    );
+  const toFill = keys.filter((key) => FILLABLE.includes(key) && !drafts[key].posted);
+  const unfinished = toFill.filter((key) => draftProblems(key, source, listingFor(key), blocks[key]).length > 0);
+  const names = (list: PlatformKey[]) => list.map((key) => PLATFORMS[key].label).join(", ");
 
   function saveDraft(key: PlatformKey, next: Draft) {
     setDrafts((current) => ({ ...current, [key]: next }));
@@ -169,6 +191,42 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
           <a href={editHref} {...NEW_TAB} className={`mt-3 inline-block font-medium ${INLINE_LINK}`}>
             Open the editor
           </a>
+        </div>
+      )}
+
+      {toFill.length > 0 && (
+        <div className="mb-8 rounded-2xl border border-zinc-950/[0.08] p-4 text-sm dark:border-zinc-50/[0.08]">
+          <p className="font-semibold text-zinc-950 dark:text-zinc-50">Fill the forms on {names(toFill)}</p>
+          {filler.version ? (
+            <>
+              <p className="mt-1 text-zinc-600 dark:text-zinc-400">
+                Read the texts below first. Each form opens in its own tab and fills in. You add the map file, check it
+                and publish.
+              </p>
+              {unfinished.length > 0 && (
+                <p className="mt-2 text-red-600 dark:text-red-400">Something to fix in the text: {names(unfinished)}.</p>
+              )}
+              <button
+                type="button"
+                onClick={() => fill(toFill)}
+                disabled={filler.busy}
+                className={`mt-3 ${BUTTON_PILL} ${BUTTON_COLORS.primary}`}
+              >
+                {filler.busy ? "Filling…" : "Open and fill all"}
+              </button>
+            </>
+          ) : (
+            <p className="mt-1 text-zinc-600 dark:text-zinc-400">
+              Needs the SouCampus form filler 2.0 in Chrome. Open chrome://extensions, press the reload arrow on its
+              card, allow the new sites, then reload this page.
+            </p>
+          )}
+          {filler.error && (
+            <p role="alert" className="mt-2 text-red-600 dark:text-red-400">
+              {filler.error}
+            </p>
+          )}
+          <FillReport reports={filler.reports} />
         </div>
       )}
 
@@ -215,6 +273,8 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
           blocks={blocks[tab]}
           onBlocks={(next) => saveBlocks(tab, next)}
           onRole={saveRole}
+          filler={filler}
+          onFill={() => fill([tab])}
         />
       )}
     </section>
@@ -241,6 +301,8 @@ function PlatformPanel({
   blocks,
   onBlocks,
   onRole,
+  filler,
+  onFill,
 }: {
   platform: PlatformKey;
   source: ListingSource;
@@ -252,6 +314,8 @@ function PlatformPanel({
   blocks: Block[];
   onBlocks: (next: Block[]) => void;
   onRole: (hash: string, role: ImageRole) => void;
+  filler: Filler;
+  onFill: () => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [imageNote, setImageNote] = useState<string | null>(null);
@@ -324,7 +388,7 @@ function PlatformPanel({
   return (
     <div className="mt-6">
       <p className="max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
-        Nothing goes to {platform.label} by itself. Follow the numbered steps, then publish it there yourself.
+        Nothing is published on {platform.label} by itself. Follow the numbered steps, then publish it there yourself.
       </p>
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-5">
@@ -414,7 +478,7 @@ function PlatformPanel({
                   </p>
                   <button
                     type="button"
-                    onClick={() => onDraft({ posted: draft.posted })}
+                    onClick={() => onDraft({ posted: draft.posted, formUrl: draft.formUrl })}
                     className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
                   >
                     Back to the site text
@@ -466,12 +530,58 @@ function PlatformPanel({
         </div>
 
         <aside className="space-y-6">
-          {fillable ? (
+          {fillable && filler.version ? (
+            <>
+              <Step title="1. Fill their form">
+                <button
+                  type="button"
+                  onClick={onFill}
+                  disabled={filler.busy}
+                  className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
+                >
+                  {filler.busy ? "Filling…" : `Open and fill ${platform.label}`}
+                </button>
+                {draft.formUrl && (
+                  <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                    Opens the draft it made before.{" "}
+                    <button
+                      type="button"
+                      onClick={() => onDraft({ ...draft, formUrl: undefined })}
+                      className={`cursor-pointer font-medium ${INLINE_LINK}`}
+                    >
+                      Start a new one
+                    </button>
+                  </p>
+                )}
+              </Step>
+              <Step title="2. Finish it there">
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  Add the map file and what the report left to you. Check it, then publish.
+                </p>
+              </Step>
+              <Step title="3. Done?">{postedButton}</Step>
+              <details>
+                <summary className="cursor-pointer text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                  Copy by hand instead
+                </summary>
+                <div className="mt-3 space-y-3">
+                  {copyFields}
+                  {pictures}
+                  {openForm}
+                </div>
+              </details>
+            </>
+          ) : fillable ? (
             <>
               <Step title="1. Copy the post">
-                <CopyButton text={fillData(key, source, listing)} label="Copy for the form filler" />
+                <CopyButton text={JSON.stringify(fillData(key, source, listing))} label="Copy for the form filler" />
               </Step>
-              <Step title="2. Open their form">{openForm}</Step>
+              <Step title="2. Open their form">
+                {openForm}
+                {platform.formHint && (
+                  <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{platform.formHint}</p>
+                )}
+              </Step>
               <Step title="3. Fill it">
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">
                   On their page click the SouCampus icon in Chrome, then Fill the form. Check it, save a draft, publish.
@@ -637,7 +747,7 @@ function AiWriter({
         return;
       }
       setBefore(draft);
-      onWrite({ ai: data.text, posted: draft.posted });
+      onWrite({ ai: data.text, posted: draft.posted, formUrl: draft.formUrl });
       setMessage({
         text: data.sawPictures
           ? "Done. Check it in Preview and fix anything that isn't true."
@@ -683,7 +793,7 @@ function AiWriter({
           <button
             type="button"
             onClick={() => {
-              onWrite({ ...before, posted: draft.posted });
+              onWrite({ ...before, posted: draft.posted, formUrl: draft.formUrl });
               setBefore(null);
               setMessage(null);
             }}

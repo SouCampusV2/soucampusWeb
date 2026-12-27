@@ -24,8 +24,12 @@
 - [x] Адрес формы Planet Minecraft (27.12) — стоит в кнопке Open.
 - [x] BuiltByBit: вход есть, форма — `https://builtbybit.com/resources/creators`
       → Publish a resource (27.12).
-- [ ] Поставить расширение: Chrome → `chrome://extensions` → Developer mode → Load
-      unpacked → папка `tools/form-filler`. Проверить на Crownhill: Save draft, не Publish.
+- [x] Поставить расширение `tools/form-filler` (28.12), форма Planet Minecraft заполнилась.
+- [ ] Обновить расширение до 2.0: `chrome://extensions` → круглая стрелка на карточке →
+      разрешить новые сайты → перезагрузить `/admin/crosspost`.
+- [ ] «Open and fill all» на Crownhill: войти заранее на все три площадки, проверить
+      формы, сохранить черновики, не публиковать.
+- [ ] Hollow Wharf стоит €3, а на BuiltByBit минимум $3.99: решить цену там.
 - [ ] Прочитать у Planet Minecraft раздел «Promotion & Advertising» (ссылка у формы).
 - [ ] BuiltByBit: для платных карт завести и подключить кошелёк Tebex.
 - [x] ChunkFactory: заявка не нужна, раздел Vendor уже открыт (27.12).
