@@ -121,6 +121,14 @@ describe("formAnswers", () => {
   });
 });
 
+it("leaves paid offers out of Planet Minecraft only", () => {
+  const html = "<h2>Extra?</h2><p>I can add a room for a small fee, 5–15€.</p><h2>Setup</h2><p>Paste it.</p>";
+  const body = (key: "pmc" | "bbb") => buildListing(key, { ...source, descriptionHtml: html }).body;
+  expect(body("pmc")).not.toMatch(/Extra|fee/);
+  expect(body("pmc")).toContain("[b]Setup[/b]\n\nPaste it.");
+  expect(body("bbb")).toContain("small fee");
+});
+
 describe("fillData", () => {
   const data = (priceCents: number) =>
     JSON.parse(fillData("pmc", { ...source, priceCents, images: ["/a.png"] }, buildListing("pmc", source)));

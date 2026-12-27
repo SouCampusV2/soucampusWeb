@@ -1,4 +1,4 @@
-import { convertHtml, forbiddenMentions, PLATFORMS, type Block, type Listing, type ListingSource, type PlatformKey } from "@/lib/crosspost";
+import { convertHtml, forbiddenMentions, PAID_OFFER, PLATFORMS, type Block, type Listing, type ListingSource, type PlatformKey } from "@/lib/crosspost";
 
 // Сверка текстов перед публикацией (28.12, вопрос владельца «ты уверен, что
 // размеры везде правильные?»). Ловит расхождения, а не доказывает правоту:
@@ -52,7 +52,7 @@ export function draftProblems(key: PlatformKey, source: ListingSource, listing: 
   if (banned.length) problems.push(`Remove before posting: ${banned.join(", ")}.`);
 
   if (key === "pmc") {
-    const paid = text.match(/[€$]\s?\d+|\d+(?:[–-]\d+)?\s?[€$]|\bsmall fee\b|\bcommissions?\b/gi);
+    const paid = text.match(PAID_OFFER);
     if (paid) problems.push(`${label} bans ads for paid services. Check: ${[...new Set(paid)].join(", ")}.`);
   }
 

@@ -34,6 +34,12 @@ it("sends the notes and at most four absolute picture links", () => {
   expect(urls[1]).toBe("https://soucampus.online/portfolio/b.jpeg");
 });
 
+it("tells the model the rules of that platform", () => {
+  const system = (key: "pmc" | "bbb") => String(buildMessages(key, source, "")[0].content);
+  expect(system("pmc")).toContain("Ads for paid services are banned");
+  expect(system("bbb")).not.toContain("Ads for paid services");
+});
+
 describe("textFromAnswer", () => {
   it("keeps our facts, drops scripts and banned links", () => {
     const listing = buildListing("bbb", { ...source, ...textFromAnswer(answer) });

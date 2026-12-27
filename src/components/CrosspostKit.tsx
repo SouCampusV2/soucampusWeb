@@ -221,6 +221,15 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
   );
 }
 
+function Step({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-semibold text-zinc-950 dark:text-zinc-50">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
 function PlatformPanel({
   platform: key,
   source,
@@ -271,10 +280,51 @@ function PlatformPanel({
     setSaving(false);
   }
 
+  const fillable = FILLABLE.includes(key);
+  const copyFields = (
+    <div className="flex flex-wrap gap-2">
+      <CopyButton text={listing.title} label="Title" />
+      {listing.summary !== undefined && (
+        <CopyButton text={listing.summary} label={key === "chunkfactory" ? "Tag line" : "Summary"} />
+      )}
+      <CopyButton text={listing.body} label="Description" />
+    </div>
+  );
+  const pictures = (
+    <div>
+      <button type="button" onClick={savePictures} disabled={saving} className={`${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}>
+        {saving ? "Saving…" : `Save ${source.images.length} as JPG`}
+        <DownloadSimple size={16} weight="bold" aria-hidden />
+      </button>
+      <p aria-live="polite" className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+        {imageNote}
+      </p>
+    </div>
+  );
+  const openForm = (
+    <a href={platform.openUrl} {...NEW_TAB} className={`${BUTTON_PILL} ${BUTTON_COLORS.primary}`}>
+      Open {platform.label}
+      <ArrowSquareOut size={16} weight="bold" aria-hidden />
+    </a>
+  );
+  const postedButton = (
+    <button
+      type="button"
+      aria-pressed={!!draft.posted}
+      onClick={() => onDraft({ ...draft, posted: !draft.posted })}
+      className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-5 text-sm font-semibold transition-colors ${
+        draft.posted ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
+      }`}
+    >
+      {draft.posted ? "Posted" : "Mark as posted"}
+      {draft.posted && <Check size={16} weight="bold" aria-hidden />}
+    </button>
+  );
+
   return (
     <div className="mt-6">
       <p className="max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
-        Nothing goes to {platform.label} by itself. Copy the text, open their form, paste and submit it there.
+        Nothing goes to {platform.label} by itself. Follow the numbered steps, then publish it there yourself.
       </p>
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-5">
@@ -300,6 +350,17 @@ function PlatformPanel({
             ))}
           </div>
 
+          {platform.ai && view !== "blocks" && (
+            <AiWriter
+              source={source}
+              platform={key}
+              hint={platform.ai}
+              ready={aiReady}
+              draft={draft}
+              onWrite={onDraft}
+            />
+          )}
+
           {problems.length > 0 && (
             <ul role="alert" className="list-disc space-y-1 pl-5 text-sm text-red-600 dark:text-red-400">
               {problems.map((problem) => (
@@ -319,16 +380,6 @@ function PlatformPanel({
 
           {view === "edit" && (
             <>
-              {platform.ai && (
-                <AiWriter
-                  source={source}
-                  platform={key}
-                  hint={platform.ai}
-                  ready={aiReady}
-                  draft={draft}
-                  onWrite={onDraft}
-                />
-              )}
               <TextField id="crosspost-title" label="Title" value={listing.title} onChange={(title) => edit({ title })} />
               {listing.summary !== undefined && (
                 <TextField
@@ -415,65 +466,43 @@ function PlatformPanel({
         </div>
 
         <aside className="space-y-6">
-          {FILLABLE.includes(key) && (
-            <div>
-              <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Fill the form for me</h3>
-              <p className="mb-3 mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                Press this, open the {platform.label} form, click the SouCampus icon in Chrome. Or do it by hand below.
-              </p>
-              <CopyButton text={fillData(key, source, listing)} label="Copy for the form filler" />
-            </div>
+          {fillable ? (
+            <>
+              <Step title="1. Copy the post">
+                <CopyButton text={fillData(key, source, listing)} label="Copy for the form filler" />
+              </Step>
+              <Step title="2. Open their form">{openForm}</Step>
+              <Step title="3. Fill it">
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  On their page click the SouCampus icon in Chrome, then Fill the form. Check it, save a draft, publish.
+                </p>
+              </Step>
+              <Step title="4. Done?">{postedButton}</Step>
+              <details>
+                <summary className="cursor-pointer text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                  Copy by hand instead
+                </summary>
+                <div className="mt-3 space-y-3">
+                  {copyFields}
+                  {pictures}
+                </div>
+              </details>
+            </>
+          ) : (
+            <>
+              <Step title="1. Copy">{copyFields}</Step>
+              <Step title="2. Pictures">{pictures}</Step>
+              <Step title="3. Open their form and paste">{openForm}</Step>
+              <Step title="4. Done?">{postedButton}</Step>
+            </>
           )}
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">1. Copy</h3>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <CopyButton text={listing.title} label="Title" />
-              {listing.summary !== undefined && (
-                <CopyButton text={listing.summary} label={key === "chunkfactory" ? "Tag line" : "Summary"} />
-              )}
-              <CopyButton text={listing.body} label="Description" />
-            </div>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">2. Pictures</h3>
-            <button
-              type="button"
-              onClick={savePictures}
-              disabled={saving}
-              className={`mt-2 ${BUTTON_PILL} ${BUTTON_COLORS.secondary}`}
-            >
-              {saving ? "Saving…" : `Save ${source.images.length} as JPG`}
-              <DownloadSimple size={16} weight="bold" aria-hidden />
-            </button>
-            <p aria-live="polite" className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-              {imageNote}
-            </p>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">3. Post</h3>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <a href={platform.openUrl} {...NEW_TAB} className={`${BUTTON_PILL} ${BUTTON_COLORS.primary}`}>
-                Open {platform.label}
-                <ArrowSquareOut size={16} weight="bold" aria-hidden />
-              </a>
-              <button
-                type="button"
-                aria-pressed={!!draft.posted}
-                onClick={() => onDraft({ ...draft, posted: !draft.posted })}
-                className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-5 text-sm font-semibold transition-colors ${
-                  draft.posted ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
-                }`}
-              >
-                {draft.posted ? "Posted" : "Mark as posted"}
-                {draft.posted && <Check size={16} weight="bold" aria-hidden />}
-              </button>
-            </div>
-            <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+          <Step title="Remember">
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
               {platform.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
             </ul>
-          </div>
+          </Step>
           {answers.length > 0 && (
             <div>
               <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">What to pick in the form</h3>
@@ -629,7 +658,7 @@ function AiWriter({
       </label>
       <textarea
         id="crosspost-notes"
-        rows={3}
+        rows={2}
         maxLength={2000}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}

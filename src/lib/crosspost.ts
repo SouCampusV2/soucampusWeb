@@ -50,7 +50,7 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
     imageMaxBytes: 8 * 1024 * 1024,
     notes: [
       "Pasting by hand? Switch the description editor to BBCode Source first.",
-      "No ads for paid services: leave out prices, custom orders and discounts.",
+      "No ads for paid services: paragraphs with a price are left out of the text.",
       "The gallery needs at least one in-game screenshot. No AI covers.",
       "Don't post parts of a bigger build you already posted.",
     ],
@@ -465,6 +465,16 @@ function tracked(path: string, source: string): string {
   return `${SITE_URL}${path}?utm_source=${source}`;
 }
 
+/** Цена или предложение платной работы: на Planet Minecraft это реклама услуг. */
+export const PAID_OFFER = /[€$]\s?\d+|\d+(?:[–-]\d+)?\s?[€$]|\bsmall fee\b|\bcommissions?\b/gi;
+
+/** Убирает абзацы с платными предложениями и заголовки, под которыми пусто. */
+function withoutPaidOffers(text: string): string {
+  const kept = text.split("\n\n").filter((p) => p.search(PAID_OFFER) === -1);
+  const heading = (p?: string) => p !== undefined && /^\[b\][^\n]*\[\/b\]$/.test(p.trim());
+  return kept.filter((p, i) => !heading(p) || (i + 1 < kept.length && !heading(kept[i + 1]))).join("\n\n");
+}
+
 export function buildListing(key: PlatformKey, source: ListingSource, blocks = defaultBlocks(key)): Listing {
   const { format, ownLinks } = PLATFORMS[key];
   const description = convertHtml(source.descriptionHtml, format, ownLinks, (url) => {
@@ -497,7 +507,7 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
         title: source.title,
         body: join([
           summary,
-          description,
+          withoutPaidOffers(description),
           bbList("Details"),
           `[url=${tracked(path, "planetminecraft")}]${label}[/url]`,
           ...extras,
