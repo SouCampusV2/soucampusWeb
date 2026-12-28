@@ -10,9 +10,9 @@ import { getAllProductsWithStats, sortByCollection } from "@/lib/products";
 import { getAllProjects } from "@/lib/projects";
 import { getAllReviews } from "@/lib/reviews";
 import { HomeLab, Pills } from "./Lab";
-import { SHOP, toShopMap } from "./shop";
+import { FIRST, SHOP, toShopMap } from "./shop";
 
-// Лаборатория 29.12: секция магазина для главной. ?shop=2 — вариант на
+// Лаборатория 29.12: секция магазина для главной. ?shop=18 — вариант на
 // настоящей главной. Секция помощи выбрана (П1) и уже стоит на главной:
 // components/HomeGuides.tsx. Только для админа. Снести после выбора.
 
@@ -23,14 +23,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const [query, products, projects, reviews] = await Promise.all([searchParams, getAllProductsWithStats(), getAllProjects(), getAllReviews()]);
   if (products.length === 0) return <p className="p-10">Нет ни одной карты на витрине, показать нечего.</p>;
   const maps = sortByCollection(products, "recent").map(toShopMap);
-  const index = Number(query.shop) - 1;
+  const index = Number(query.shop) - FIRST;
   const variant = SHOP[index];
   if (!variant) return <HomeLab maps={maps} />;
 
   return (
     <>
       <div className="mx-auto max-w-6xl px-6 py-6">
-        <Pills active={index + 1} />
+        <Pills active={index + FIRST} />
         <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
           Главная без первого экрана: магазин стоит после «How an order works».{" "}
           <Link href="/admin/lab-home" className="font-semibold underline underline-offset-4">Все варианты</Link>
