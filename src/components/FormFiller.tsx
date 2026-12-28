@@ -30,12 +30,12 @@ export type Filler = {
 };
 
 /**
- * 2.3 — первая, что закрашивает картинки. Старая молча отправила бы обложку с
- * нашим адресом, поэтому для страницы её как будто нет.
+ * 2.4 — первая, что убирает из черновика Planet Minecraft картинки, метки и
+ * ссылку прошлой карты. Старая оставила бы чужие, поэтому для страницы её нет.
  */
 function isCurrent(version: string): boolean {
   const [major = 0, minor = 0] = version.split(".").map(Number);
-  return major > 2 || (major === 2 && minor >= 3);
+  return major > 2 || (major === 2 && minor >= 4);
 }
 
 const ask = (message: object) => window.postMessage({ to: "soucampus-filler", ...message }, window.location.origin);

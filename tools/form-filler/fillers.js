@@ -191,6 +191,11 @@ const FILLERS = {
       const log = [];
       const ok = (text) => log.push({ ok: true, text });
       const bad = (text) => log.push({ ok: false, text });
+      const todo = (text) => log.push({ ok: null, text });
+      // ⚠️ «Новый проект» у них — всегда один и тот же незаконченный черновик:
+      // от прошлой карты там остаются картинки, метки и ссылка. Их убираем.
+      // Уже опубликованное (другой адрес) не чистим.
+      const draft = /\/item\/new\/?$/.test(location.pathname);
       const wait = (ms) => new Promise((done) => setTimeout(done, ms));
       const form = document.querySelector("#data_form");
       if (!form) return [{ ok: false, text: "The form isn't on this page. Open New map first." }];
@@ -228,7 +233,23 @@ const FILLERS = {
       if (data.link) {
         put("wurl1", data.link.url, "Download link");
         put("wtitle1", data.link.title, "Download title");
+      } else if (draft && form.querySelector('[name="wurl1"]')?.value) {
+        put("wurl1", "", "Old download link removed");
+        put("wtitle1", "", "Old download title removed");
       }
+
+      const wanted = data.tags.map((tag) => tag.toLowerCase());
+      const oldTags = [...form.querySelectorAll("#item_tags > .tag")].filter(
+        (el) => !wanted.includes((el.dataset.tag ?? el.textContent).trim().toLowerCase()),
+      );
+      if (draft && oldTags.length) {
+        for (const el of oldTags) el.querySelector(".tag_remove")?.click();
+        for (let i = 0; i < 20 && oldTags.some((el) => el.isConnected); i++) await wait(150);
+        const left = oldTags.filter((el) => el.isConnected).length;
+        if (left) bad(`Old tags: ${left} left, remove them by hand`);
+        else ok(`Old tags removed: ${oldTags.length}`);
+      }
+      if (!data.tags.length) todo("Tags: add them yourself");
 
       const tagInput = form.querySelector("#item_tag");
       const tagButton = form.querySelector("#addToTags_btn");
@@ -250,10 +271,23 @@ const FILLERS = {
       }
 
       const files = form.querySelector("#upload_file_input");
-      const counter = form.querySelector("#tab_media .num_media");
+      const thumbs = () => [...form.querySelectorAll("#image_uploader .thumbnail:not(.add_new)")];
+      const trash = form.querySelector("#image_uploader .options_container .trash");
+      const old = thumbs().length;
       if (pictures.length) {
-        // Уже загруженные не дублируем: кнопку могли нажать второй раз.
-        if (Number(counter?.textContent) > 0) bad("Pictures: some are there already, none added");
+        if (draft && trash) {
+          // Как руками: выбрать картинку, нажать корзину, дождаться.
+          for (let n = 0; n < old; n++) {
+            const thumb = thumbs()[0];
+            thumb?.click();
+            trash.click();
+            for (let i = 0; i < 100 && (thumb?.isConnected || "animating" in trash.dataset); i++) await wait(100);
+            if (thumb?.isConnected) break;
+          }
+        }
+        const left = thumbs().length;
+        if (!left && old) ok(`Old pictures removed: ${old}`);
+        if (left) bad(`Pictures: ${left} old ones are still there, none added. Remove them and fill again`);
         else if (!files) bad("Pictures: field not found");
         else {
           const box = new DataTransfer();
@@ -266,6 +300,13 @@ const FILLERS = {
           ok(`Pictures sent: ${pictures.length}. Check the Image Gallery tab`);
         }
       }
+
+      if (form.querySelector(".embedded_media_tool .my_list")?.children.length) {
+        todo("Map file: one is attached already. Make sure it belongs to this build");
+      }
+      const leftovers = { youtube: "video", wurl0: "second link", seed: "seed", credit: "credit" };
+      const kept = Object.keys(leftovers).filter((name) => form.querySelector(`[name="${name}"]`)?.value);
+      if (kept.length) todo(`Already typed there, check: ${kept.map((name) => leftovers[name]).join(", ")}`);
       return log;
     },
   },

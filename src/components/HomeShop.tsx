@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Unbounded } from "next/font/google";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { BlockLandscape, type Land } from "@/components/BlockLandscape";
-import { Button } from "@/components/Button";
 import { FadeIn } from "@/components/FadeIn";
 import type { Product } from "@/lib/products";
 import crownhill from "./miniatures/crownhill.webp";
@@ -14,15 +13,16 @@ const display = Unbounded({ weight: "800", subsets: ["latin"], preload: false })
 
 // Магазин на главной (выбор владельца 29.12). Постройки пока макеты: их рисует
 // tools/miniature, туда же пойдут .schem владельца.
-// ⚠️ Карта попадает сюда, только если у неё есть миниатюра: новую картинку
-// добавлять в MOODS под slug карты. Снятая с витрины карта пропадает сама.
+// Первая карточка ведёт во весь магазин, дальше карты, у которых есть своя
+// миниатюра (MOODS, ключ — slug карты), последняя — заказ. Снятая с витрины
+// карта пропадает сама.
 // У каждой карточки свой биом: цвета фона и блоков постройки из одной гаммы
 // (BIOMES в tools/miniature/scenes.mjs). ramp: от ближнего плана к небу.
 type Mood = { image: StaticImageData; land: Land; ramp: string[]; ink: string };
 const MOODS: Record<string, Mood> = {
-  crownhill: { image: crownhill, land: "mesa", ramp: ["#3a1409", "#8f3414", "#cf5a1f", "#ee8a35", "#ffd08a"], ink: "#ffc18a" },
   "hollow-wharf": { image: wharf, land: "sea", ramp: ["#0a1a4a", "#173fae", "#236ffe", "#51a2ff", "#bedbff"], ink: "#51a2ff" },
 };
+const ALL: Mood = { image: crownhill, land: "mesa", ramp: ["#3a1409", "#8f3414", "#cf5a1f", "#ee8a35", "#ffd08a"], ink: "#ffc18a" };
 const OWN: Mood = { image: plot, land: "forest", ramp: ["#12290a", "#2b5713", "#4f8f1f", "#8ecb3c", "#e9f8a6"], ink: "#cdf27a" };
 
 function Poster({ href, title, facts, action, mood, className = "" }: { href: string; title: string; facts: [string, string][]; action: string; mood: Mood; className?: string }) {
@@ -51,38 +51,43 @@ function Poster({ href, title, facts, action, mood, className = "" }: { href: st
 }
 
 export function HomeShop({ products }: { products: Product[] }) {
+  if (products.length === 0) return null;
   // В базе preview этих карт нет, там под миниатюры встают любые другие, чтобы
-  // секцию было видно. На проде чужая карта под картинкой замка — обман.
+  // секцию было видно. На проде чужая карта под картинкой бухты — обман.
   const spare = process.env.VERCEL_ENV === "production" ? [] : products.filter((p) => !MOODS[p.slug]);
   const maps = Object.entries(MOODS).flatMap(([slug, mood]) => {
     const map = products.find((p) => p.slug === slug) ?? spare.shift();
     return map ? [{ map, mood }] : [];
   });
-  if (maps.length === 0) return null;
-  const three = maps.length === 2;
+  const three = maps.length === 1;
+  const styles = [...new Set(products.flatMap((p) => p.specs.themes))].slice(0, 2).join(", ");
+  const free = products.some((p) => p.price === "Free");
+  const paid = products.some((p) => p.price !== "Free");
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-28">
       <style>{`@keyframes shop-float{50%{translate:0 -10px}}`}</style>
-      <FadeIn className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
-            Take a whole world home
-          </h2>
-          <p className="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">
-            Ready to download, or built just for you.
-          </p>
-        </div>
-        <Button href="/marketplace" variant="secondary" pageTransition>
-          Browse all maps
-        </Button>
+      <FadeIn>
+        <h2 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
+          Ready-made Minecraft maps
+        </h2>
+        <p className="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">
+          Download one from the marketplace today, or order your own.
+        </p>
       </FadeIn>
       <div className={`mt-10 grid gap-4 md:grid-cols-2 ${three ? "lg:grid-cols-3" : ""}`}>
+        <Poster
+          href="/marketplace"
+          title="All maps"
+          facts={known([["Made for", "Your server"], ["Style", styles], ["Download", "Instant"], ["Price", free && paid ? "Free and paid" : free ? "Free" : "Paid"]])}
+          action="Browse all maps"
+          mood={ALL}
+        />
         {maps.map(({ map: { slug, title, price, specs }, mood }) => (
           <Poster
             key={slug}
             href={`/marketplace/${slug}`}
             title={title}
-            facts={[["Made for", specs.mapTypes[0]], ["Style", specs.themes[0]], ["Size", specs.mapSize], ["Price", price]].filter((f): f is [string, string] => Boolean(f[1]))}
+            facts={known([["Made for", specs.mapTypes[0]], ["Style", specs.themes[0]], ["Size", specs.mapSize], ["Price", price]])}
             action={price === "Free" ? "Get it free" : `Get it for ${price}`}
             mood={mood}
           />
@@ -91,4 +96,9 @@ export function HomeShop({ products }: { products: Product[] }) {
       </div>
     </section>
   );
+}
+
+/** Убирает строки, которых у карты нет. */
+function known(facts: [string, string | null | undefined][]): [string, string][] {
+  return facts.filter((f): f is [string, string] => Boolean(f[1]));
 }
