@@ -41,7 +41,7 @@ export function Hero() {
         {/* ⚠️ На тач-экранах размытия нет (pointer-coarse:, 25.09): под
             панелью движется карта, и backdrop-blur пересчитывается на
             каждом кадре по всей её площади — на телефоне это подёргивание
-            карты. Вместо размытия фон плотнее (85% вместо 60%), чтобы
+            карты. Вместо размытия фон плотнее (85% вместо 75%), чтобы
             текст читался. Тот же приём у плашки World seed (HeroWorld). */}
         {/* Проявление — CSS-анимацией (animate-hero-in в globals.css), а
             не Motion. У Motion начальный opacity: 0 лежит в серверном HTML,
@@ -52,7 +52,7 @@ export function Hero() {
             цветы SouCampus не выросли под ней в первом кадре. */}
         <div
           data-hero-card
-          className="animate-hero-in motion-reduce:animate-none max-w-2xl rounded-3xl border border-zinc-950/[0.06] bg-[#fbfbff]/60 p-7 backdrop-blur-xl sm:p-10 pointer-coarse:bg-[#fbfbff]/85 pointer-coarse:backdrop-blur-none dark:border-zinc-50/[0.08] dark:bg-zinc-950/60 dark:pointer-coarse:bg-zinc-950/85"
+          className="animate-hero-in motion-reduce:animate-none max-w-[50rem] rounded-3xl border border-zinc-950/[0.06] bg-[#fbfbff]/75 p-7 backdrop-blur-xl sm:p-10 pointer-coarse:bg-[#fbfbff]/85 pointer-coarse:backdrop-blur-none dark:border-zinc-50/[0.08] dark:bg-zinc-950/75 dark:pointer-coarse:bg-zinc-950/85"
         >
           <h1 className="tracking-tight text-zinc-950 dark:text-zinc-50">
             <span
@@ -68,9 +68,14 @@ export function Hero() {
             </span>
           </h1>
 
-          <p className="mt-6 text-lg text-zinc-600 dark:text-zinc-400">
-            I create custom maps, structures and entire worlds in Minecraft,
-            from scratch to a breathtaking masterpiece
+          {/* Чем занимаюсь — вторая по силе строка экрана, а не серая
+              подпись: слоган выше сам по себе не говорит про Minecraft. */}
+          <p className="mt-6 text-balance text-2xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+            I build custom Minecraft maps, structures and entire worlds
+          </p>
+          <p className="mt-3 max-w-xl text-pretty text-zinc-700 dark:text-zinc-300 sm:text-lg">
+            Spawns, lobbies, arenas, castles, cities. Tell me your idea and
+            I&apos;ll build it from scratch, just for you.
           </p>
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row">
