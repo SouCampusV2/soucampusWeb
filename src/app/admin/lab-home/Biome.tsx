@@ -7,8 +7,8 @@ import { useEffect, useRef } from "react";
 // Первая версия (светящиеся волны в духе Spotify Wrapped) показалась владельцу
 // слишком «сайфайной», от неё остались зерно и свечение.
 
-export type Land = "mesa" | "sea" | "crystals";
-const LANDS: Land[] = ["mesa", "sea", "crystals"];
+export type Land = "mesa" | "sea" | "forest";
+const LANDS: Land[] = ["mesa", "sea", "forest"];
 
 const VERTEX = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
@@ -32,11 +32,11 @@ float ridge(int layer, float x){
     return smoothstep(.36, .56, n) * (12. - l * 1.6) + smoothstep(.6, .72, n) * 4. + noise(x * .4 + l * 5.) * 1.4;
   }
   if (land == 1) return (sin(x * .42 + time * (.55 + l * .12) + l * 2.1) + sin(x * .19 - time * .35 + l)) * 1.35 + 2.;
-  // Кристаллы: острые столбы разной высоты.
+  // Ельник: у каждого дерева ступенчатая верхушка.
   float cell = floor(x / 5.);
-  float tall = hash(vec2(cell, l * 3.1 + 2.));
-  float side = abs(fract(x / 5.) - .45) * 5.;
-  return max(0., tall * tall * 24. - side * (3.2 + tall * 2.5)) + noise(x * .3 + l * 9.) * 2.;
+  float tall = 4. + hash(vec2(cell, l * 3.1 + 2.)) * 6.;
+  float side = abs(mod(x, 5.) - 2.);
+  return max(0., tall - side * 2.6) + noise(x * .08 + l * 9.) * 6.;
 }
 
 void main(){
@@ -50,10 +50,10 @@ void main(){
   float bands = floor((glow + (hash(cell) - .5) * .07) * 7.) / 7.;
   vec3 c = mix(ramp[3], ramp[4], clamp(bands * 1.25, 0., 1.));
 
-  // Квадратное солнце за постройкой, у ночного биома — звёзды.
+  // Квадратное солнце за постройкой.
   vec2 sun = abs(cell + .5 - vec2(CELLS * .74, rows * .86) - floor(mouse * -2.));
-  if (land != 2) { if (max(sun.x, sun.y) < 3.) c = mix(ramp[4], vec3(1), .55); else if (max(sun.x, sun.y) < 4.) c = mix(c, ramp[4], .6); }
-  else if (hash(cell + 3.) > .978 && tall > .55) c = mix(c, vec3(1), .35 + .35 * sin(time * 1.5 + hash(cell) * 40.));
+  if (max(sun.x, sun.y) < 3.) c = mix(ramp[4], vec3(1), .55);
+  else if (max(sun.x, sun.y) < 4.) c = mix(c, ramp[4], .6);
 
   // Пять слоёв от дальнего к ближнему.
   for (int i = 0; i < 5; i++) {
@@ -69,7 +69,6 @@ void main(){
     near *= deep < 1.5 ? 1.22 : 1. + (hash(vec2(x, cell.y + l * 50.)) - .5) * .07;
     if (land == 0 && mod(cell.y + l * 2., 5.) < 1.) near *= .88;
     if (land == 1 && deep < 1.5) near = mix(near, vec3(1), .3 - l * .05);
-    if (land == 2 && deep < 3.) near = mix(near, ramp[4], .22 - l * .04);
     c = near;
   }
 

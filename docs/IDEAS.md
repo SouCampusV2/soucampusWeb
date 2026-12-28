@@ -286,7 +286,7 @@ Google 5.0, 2GIS 5.0, Yandex 4.6, у каждой строки иконка пл
 > 🟡 29.12: помощь (Wiki и FAQ) на главной, вариант П1. Магазин: выбран вариант 18,
 > миниатюры карт, в проработке в `/admin/lab-home`. 🔴 Владелец строит мини-версии карт и
 > сохраняет в `.schem` (`//copy`, `//schem save`), файлы кладёт в `references/miniatures/`.
-> Рендер: `node tools/miniature/render.mjs файл.schem картинка.webp --look warm|sea|dream`,
+> Рендер: `node tools/miniature/render.mjs файл.schem картинка.webp --look warm|sea|forest`,
 > черновик с `--width 560 --spp 24`. После переноса на главную
 > лабораторию снести.
 
