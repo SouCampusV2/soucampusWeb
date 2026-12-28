@@ -16,6 +16,7 @@
 // ИИ в рекламных материалах запрещён.
 
 import type { ProductSpecs } from "@/lib/products";
+import type { Patches } from "@/lib/picture-patches";
 import { DISCORD_INVITE, SITE_URL } from "@/lib/site";
 
 export type PlatformKey = "pmc" | "bbb" | "mcmodels" | "chunkfactory";
@@ -79,6 +80,7 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
       "Category: Minecraft, then Minecraft builds.",
       "The title can't have the price, sales, emojis, opinions or a lot of caps.",
       "Description: press [ ] in the editor toolbar before pasting, then press it again to check the look.",
+      "Our web address on a cover counts as an ad: paint it over in the Pictures tab.",
       "Cover is cropped to 2:1, at least 1024x512. The carousel in Media takes up to 5 pictures.",
       "Languages: pick “This product doesn't contain text” if there are no signs or menus.",
       "Both AI questions are yours to answer. Marketing covers the pictures and the description text.",
@@ -552,7 +554,7 @@ export function formUrl(key: PlatformKey, source: ListingSource): string {
 }
 
 /** Что расширение вставит в форму (tools/form-filler). */
-export function fillData(key: PlatformKey, source: ListingSource, listing: Listing) {
+export function fillData(key: PlatformKey, source: ListingSource, listing: Listing, patches: Patches = {}) {
   const link = key === "pmc" ? pmcDownload(source) : undefined;
   return {
     soucampus: 1,
@@ -560,6 +562,8 @@ export function fillData(key: PlatformKey, source: ListingSource, listing: Listi
     slug: source.slug,
     ...listing,
     images: source.images.map((url) => new URL(url, SITE_URL).href),
+    // Что закрасить, по порядку картинок: расширение красит само (2.3).
+    patches: source.images.map((url) => patches[url] ?? []),
     category: key === "chunkfactory" ? cfCategory(source.specs).name : PMC_CATEGORY,
     tags: source.specs ? (key === "chunkfactory" ? cfTags(source.specs) : tagsOf(source.specs)) : [],
     answers: fillAnswers(key, source),

@@ -48,6 +48,8 @@
 
 - [x] (28.12) Обновить расширение до 2.2: `chrome://extensions` → круглая стрелка на карточке →
       разрешить новые сайты.
+- [ ] Обновить расширение до 2.3 (та же круглая стрелка), когда правка будет на проде.
+- [ ] Crownhill → BuiltByBit → Pictures: обвести «Download on soucampus.online» на обложке.
 - [ ] BuiltByBit: удалить пробные черновики Crownhill (№149857) и test (№149818), иначе
       их станет больше.
 - [ ] Войти в этом же браузере на Planet Minecraft, BuiltByBit и ChunkFactory.

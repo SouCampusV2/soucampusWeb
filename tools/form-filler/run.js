@@ -16,11 +16,31 @@ function toHtml(body) {
     .replace(/\n/g, "<br>");
 }
 
+/** Копия paintPatches из src/lib/picture-patches.ts, одинаковость держит тест. */
+function paintPatches(ctx, patches, width, height) {
+  for (const { x, y, w, h, color } of patches) {
+    const left = Math.max(0, Math.floor(x * width));
+    const top = Math.max(0, Math.floor(y * height));
+    ctx.fillStyle = color;
+    ctx.fillRect(
+      left,
+      top,
+      Math.max(1, Math.min(width, Math.ceil((x + w) * width)) - left),
+      Math.max(1, Math.min(height, Math.ceil((y + h) * height)) - top),
+    );
+  }
+}
+
 /** side — вырезать из середины квадрат такой стороны (значок товара). */
-async function toJpg(url, name, maxBytes, side) {
+async function toJpg(url, name, maxBytes, patches = [], side) {
   const res = await fetch(url, { credentials: "omit" });
   if (!res.ok) throw new Error(`picture answered ${res.status}`);
-  const bitmap = await createImageBitmap(await res.blob());
+  const original = await createImageBitmap(await res.blob());
+  // Сначала закраска в полном размере, потом обрезка значка.
+  const bitmap = new OffscreenCanvas(original.width, original.height);
+  const paint = bitmap.getContext("2d");
+  paint.drawImage(original, 0, 0);
+  paintPatches(paint, patches, bitmap.width, bitmap.height);
   const cut = side ? Math.min(bitmap.width, bitmap.height) : 0;
   const [w, h] = side ? [cut, cut] : [bitmap.width, bitmap.height];
   const canvas = new OffscreenCanvas(side ?? w, side ?? h);
@@ -44,19 +64,22 @@ async function toJpg(url, name, maxBytes, side) {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- берут popup.js и background.js
 async function fillTab(tabId, data, line) {
   const filler = FILLERS[data.platform];
-  const urls = data.images.filter((url) => url.startsWith("https://")).slice(0, filler.maxImages);
+  const all = data.images
+    .map((url, i) => ({ url, patches: data.patches?.[i] ?? [] }))
+    .filter(({ url }) => url.startsWith("https://"))
+    .slice(0, filler.maxImages);
   const pictures = [];
-  for (const [i, url] of urls.entries()) {
+  for (const [i, { url, patches }] of all.entries()) {
     try {
-      pictures.push(await toJpg(url, `${data.slug}-${i + 1}.jpg`, filler.maxBytes));
+      pictures.push(await toJpg(url, `${data.slug}-${i + 1}.jpg`, filler.maxBytes, patches));
     } catch (err) {
       console.warn("Картинка не скачалась:", url, err);
       line({ ok: false, text: `Picture ${i + 1} couldn't be loaded` });
     }
   }
   const icon =
-    filler.icon && urls.length
-      ? await toJpg(urls[0], `${data.slug}-icon.jpg`, filler.maxBytes, 512).catch(() => null)
+    filler.icon && all.length
+      ? await toJpg(all[0].url, `${data.slug}-icon.jpg`, filler.maxBytes, all[0].patches, 512).catch(() => null)
       : null;
   const report = await inPage(tabId, filler.fill, [data, toHtml(data.body), pictures, icon]);
   (report ?? [{ ok: false, text: "The page didn't answer" }]).forEach(line);
