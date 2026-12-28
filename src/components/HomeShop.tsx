@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Unbounded } from "next/font/google";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { BlockLandscape, type Land } from "@/components/BlockLandscape";
+import { Button } from "@/components/Button";
 import { FadeIn } from "@/components/FadeIn";
 import type { Product } from "@/lib/products";
 import crownhill from "./miniatures/crownhill.webp";
@@ -50,29 +51,40 @@ function Poster({ href, title, facts, action, mood, className = "" }: { href: st
 }
 
 export function HomeShop({ products }: { products: Product[] }) {
-  const maps = Object.keys(MOODS).flatMap((slug) => products.find((p) => p.slug === slug) ?? []);
+  // В базе preview этих карт нет, там под миниатюры встают любые другие, чтобы
+  // секцию было видно. На проде чужая карта под картинкой замка — обман.
+  const spare = process.env.VERCEL_ENV === "production" ? [] : products.filter((p) => !MOODS[p.slug]);
+  const maps = Object.entries(MOODS).flatMap(([slug, mood]) => {
+    const map = products.find((p) => p.slug === slug) ?? spare.shift();
+    return map ? [{ map, mood }] : [];
+  });
   if (maps.length === 0) return null;
   const three = maps.length === 2;
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-28">
       <style>{`@keyframes shop-float{50%{translate:0 -10px}}`}</style>
-      <FadeIn>
-        <h2 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
-          Take a whole world home
-        </h2>
-        <p className="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">
-          Ready to download, or built just for you.
-        </p>
+      <FadeIn className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
+            Take a whole world home
+          </h2>
+          <p className="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">
+            Ready to download, or built just for you.
+          </p>
+        </div>
+        <Button href="/marketplace" variant="secondary" pageTransition>
+          Browse all maps
+        </Button>
       </FadeIn>
       <div className={`mt-10 grid gap-4 md:grid-cols-2 ${three ? "lg:grid-cols-3" : ""}`}>
-        {maps.map(({ slug, title, price, specs }) => (
+        {maps.map(({ map: { slug, title, price, specs }, mood }) => (
           <Poster
             key={slug}
             href={`/marketplace/${slug}`}
             title={title}
             facts={[["Made for", specs.mapTypes[0]], ["Style", specs.themes[0]], ["Size", specs.mapSize], ["Price", price]].filter((f): f is [string, string] => Boolean(f[1]))}
             action={price === "Free" ? "Get it free" : `Get it for ${price}`}
-            mood={MOODS[slug]}
+            mood={mood}
           />
         ))}
         <Poster href="/contact" title="Your world" facts={[["Made for", "You"], ["Style", "Any"], ["Size", "Any"], ["Price", "On order"]]} action="Order a map" mood={OWN} className={three ? "md:max-lg:col-span-2" : ""} />
