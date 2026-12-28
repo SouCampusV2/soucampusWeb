@@ -3,8 +3,11 @@ import { Stats } from "@/components/Stats";
 import { RecentProjects } from "@/components/RecentProjects";
 import { ClientReviews } from "@/components/ClientReviews";
 import { CountriesMarquee } from "@/components/CountriesMarquee";
+import { HomeGuides } from "@/components/HomeGuides";
+import { HomeShop } from "@/components/HomeShop";
 import { HowItWorks } from "@/components/HowItWorks";
 import { WhoIsSouCampus } from "@/components/WhoIsSouCampus";
+import { getAllProducts } from "@/lib/products";
 import { getAllProjects } from "@/lib/projects";
 import { getAllReviews } from "@/lib/reviews";
 import { getStats } from "@/lib/stats";
@@ -45,10 +48,11 @@ export default async function Home() {
   // Через два отдельных await они шли бы по очереди: сначала дождались
   // проектов, потом только начали грузить отзывы. Здесь они независимы,
   // так что ждать последовательно незачем.
-  const [projects, reviews, stats] = await Promise.all([
+  const [projects, reviews, stats, products] = await Promise.all([
     getAllProjects(),
     getAllReviews(),
     getStats(),
+    getAllProducts(),
   ]);
 
   return (
@@ -64,6 +68,8 @@ export default async function Home() {
       <CountriesMarquee />
       <ClientReviews reviews={reviews} />
       <HowItWorks showContact />
+      <HomeShop products={products} />
+      <HomeGuides />
     </main>
   );
 }

@@ -157,12 +157,14 @@ describe("formAnswers", () => {
   });
 });
 
-it("leaves paid offers out of Planet Minecraft only", () => {
+it("leaves paid offers out where services are banned", () => {
   const html = "<h2>Extra?</h2><p>I can add a room for a small fee, 5–15€.</p><h2>Setup</h2><p>Paste it.</p>";
-  const body = (key: "pmc" | "bbb") => buildListing(key, { ...source, descriptionHtml: html }).body;
-  expect(body("pmc")).not.toMatch(/Extra|fee/);
-  expect(body("pmc")).toContain("[b]Setup[/b]\n\nPaste it.");
-  expect(body("bbb")).toContain("small fee");
+  const body = (key: "pmc" | "bbb" | "chunkfactory") => buildListing(key, { ...source, descriptionHtml: html }).body;
+  for (const key of ["pmc", "bbb"] as const) {
+    expect(body(key)).not.toMatch(/Extra|fee/);
+    expect(body(key)).toContain("[b]Setup[/b]\n\nPaste it.");
+  }
+  expect(body("chunkfactory")).toContain("small fee");
 });
 
 describe("fillData", () => {

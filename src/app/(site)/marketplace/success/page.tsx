@@ -312,8 +312,8 @@ export default async function SuccessPage({
             приходят вовсе. */}
         <p className="mt-6 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
           Played it already? A short review shows up on the map page and
-          helps other players pick. You can also write it later from My
-          purchases.
+          helps other players pick. You can also write it later from
+          Purchases.
         </p>
 
         <p className="mt-10 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
