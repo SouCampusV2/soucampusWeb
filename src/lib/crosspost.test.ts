@@ -52,9 +52,11 @@ describe("buildListing", () => {
 
   it("sends Planet Minecraft readers to the map page and Discord", () => {
     const { body } = buildListing("pmc", source);
-    expect(body).toContain("[url=https://soucampus.online/marketplace/hollow-wharf?utm_source=planetminecraft]Get this map[/url]");
+    expect(body).toContain("[url=https://soucampus.online/marketplace/hollow-wharf?utm_source=planetminecraft]Buy it on our website[/url]");
+    expect(body).toContain("This is a paid map.");
+    expect(buildListing("pmc", { ...source, priceCents: null }).body).not.toMatch(/paid map|free/i);
     expect(body).toContain("Join our Discord");
-    expect(buildListing("pmc", { ...source, priceCents: 0 }).body).toContain("Download it free");
+    expect(buildListing("pmc", { ...source, priceCents: 0 }).body).toMatch(/sign in on our website and join our Discord[^]*Download it free/);
     expect(buildListing("pmc", { ...source, kind: "work" }).body).toContain("/portfolio/hollow-wharf?");
   });
 
@@ -130,12 +132,17 @@ it("leaves paid offers out of Planet Minecraft only", () => {
 });
 
 describe("fillData", () => {
-  const data = (priceCents: number) =>
+  const data = (priceCents: number | null) =>
     fillData("pmc", { ...source, priceCents, images: ["/a.png"] }, buildListing("pmc", source));
-  it("carries the text, full picture addresses and a link for free maps", () => {
+  it("carries the text, full picture addresses and a link that says when the map is paid", () => {
     expect(data(0)).toMatchObject({ soucampus: 1, platform: "pmc", title: "Hollow Wharf", images: ["https://soucampus.online/a.png"] });
     expect(data(0).link?.url).toContain("/marketplace/hollow-wharf?utm_source=planetminecraft");
-    expect(data(300).link).toBeUndefined();
+    expect(data(0).link?.title).not.toContain("Buy");
+    expect(data(300).link).toEqual({
+      url: "https://soucampus.online/marketplace/hollow-wharf?utm_source=planetminecraft",
+      title: "Buy on SouCampus Builds",
+    });
+    expect(data(null).link).toBeUndefined();
   });
   it("answers the BuiltByBit and ChunkFactory forms in their own words", () => {
     const specs = {

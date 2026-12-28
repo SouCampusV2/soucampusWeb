@@ -54,7 +54,7 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
     imageMaxBytes: 8 * 1024 * 1024,
     notes: [
       "Pasting by hand? Switch the description editor to BBCode Source first.",
-      "No ads for paid services: paragraphs with a price are left out of the text.",
+      "No ads for paid services: paragraphs with a price are left out of the text. Paid maps are fine, the text says the map is paid.",
       "The gallery needs at least one in-game screenshot. No AI covers.",
       "Don't post parts of a bigger build you already posted.",
     ],
@@ -497,7 +497,7 @@ export function formUrl(key: PlatformKey, source: ListingSource): string {
 
 /** Что расширение вставит в форму (tools/form-filler). */
 export function fillData(key: PlatformKey, source: ListingSource, listing: Listing) {
-  const free = source.kind === "map" && source.priceCents === 0;
+  const link = key === "pmc" ? pmcDownload(source) : undefined;
   return {
     soucampus: 1,
     platform: key,
@@ -507,8 +507,20 @@ export function fillData(key: PlatformKey, source: ListingSource, listing: Listi
     category: key === "chunkfactory" ? cfCategory(source.specs).name : PMC_CATEGORY,
     tags: source.specs ? (key === "chunkfactory" ? cfTags(source.specs) : tagsOf(source.specs)) : [],
     answers: fillAnswers(key, source),
-    // Платную карту в поле «скачать» не ставим: там ждут файл, а не витрину.
-    ...(key === "pmc" && free && { link: { url: tracked(`/marketplace/${source.slug}`, "planetminecraft"), title: "SouCampus Builds" } }),
+    ...(link && { link }),
+  };
+}
+
+/**
+ * Поле Alternate Download у PMC: подпись формы разрешает ссылку на свой сайт.
+ * Платную карту называем покупкой сразу, чтобы цена не была сюрпризом (28.12).
+ * Цены нет (null) — не знаем, что обещать, поле остаётся пустым.
+ */
+function pmcDownload(source: ListingSource): { url: string; title: string } | undefined {
+  if (source.kind !== "map" || source.priceCents === null) return undefined;
+  return {
+    url: tracked(`/marketplace/${source.slug}`, "planetminecraft"),
+    title: source.priceCents === 0 ? "SouCampus Builds" : "Buy on SouCampus Builds",
   };
 }
 
@@ -518,7 +530,9 @@ export function formAnswers(key: PlatformKey, source: ListingSource): FormAnswer
   if (!specs) return [];
   if (key === "chunkfactory") return chunkfactoryAnswers(source, specs);
   if (key === "pmc") {
+    const link = pmcDownload(source);
     return [
+      ...(link ? [{ label: "Alternate Download title", value: link.title }] : []),
       { label: "Category", value: PMC_CATEGORY, warning: "Our guess, change it if another fits better." },
       { label: "Progress", value: "100%" },
       { label: "Tags", value: tagsOf(specs).join(", ") || "Add a few" },
@@ -602,14 +616,21 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
     // Игроки: сначала сама постройка, в конце — где взять и как заказать.
     case "pmc": {
       const path = source.kind === "map" ? `/marketplace/${source.slug}` : `/portfolio/${source.slug}`;
-      const label =
-        source.kind === "work" ? "See it on our website" : source.priceCents === 0 ? "Download it free" : "Get this map";
+      const [note, label] =
+        source.kind === "work"
+          ? ["", "See it on our website"]
+          : source.priceCents === 0
+            ? ["This map is free. To download it, sign in on our website and join our Discord.", "Download it free"]
+            : source.priceCents === null
+              ? ["", "Get this map"]
+              : ["This is a paid map.", "Buy it on our website"];
       return {
         title: source.title,
         body: join([
           summary,
           withoutPaidOffers(description),
           bbList("Details"),
+          note,
           `[url=${tracked(path, "planetminecraft")}]${label}[/url]`,
           ...extras,
         ]),
