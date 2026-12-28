@@ -19,7 +19,7 @@ export function GuidePicker({ guides }: { guides: Guide[] }) {
             onClick={() => setActive(i)}
             className={`cursor-pointer rounded-2xl px-6 py-4 text-left text-lg font-semibold transition-colors ${
               i === active
-                ? "bg-blue-300 text-zinc-950"
+                ? "bg-blue-400 text-zinc-950"
                 : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             }`}
           >
@@ -27,7 +27,7 @@ export function GuidePicker({ guides }: { guides: Guide[] }) {
           </button>
         ))}
       </div>
-      <div aria-live="polite" className="flex min-h-72 flex-col justify-between gap-8 rounded-3xl bg-blue-300 p-8 text-zinc-950 sm:p-10">
+      <div aria-live="polite" className="flex min-h-72 flex-col justify-between gap-8 rounded-3xl bg-blue-400 p-8 text-zinc-950 sm:p-10">
         <p className="text-2xl font-bold leading-snug tracking-tight sm:text-3xl">{guide.summary}</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Button href={`/wiki/${guide.slug}`} pageTransition colorClassName="rounded-full bg-zinc-950 text-zinc-50 hover:bg-zinc-800">

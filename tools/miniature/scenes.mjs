@@ -13,9 +13,9 @@ const BIOMES = {
     leaf: ["#e8741e", "#f08a2b", "#d95f17"], leaf2: ["#f4b233", "#eea227", "#f9c04a"], pine: ["#a8451c", "#983c17", "#b85023"], path: ["#f0d6a2", "#e6c78e"], water: "#4aa3c9", flag: ["#ffc83a"],
   },
   lagoon: {
-    grass: ["#48b391", "#3da585", "#57c09d"], dirt: ["#3f7a90", "#376c81"], rock: ["#5488a4", "#4a7c98", "#6296b2"], dark: ["#2c5275", "#254767"],
+    grass: ["#3d88d0", "#347cc4", "#4b96dc"], dirt: ["#3c68a8", "#345c98"], rock: ["#4f7fc0", "#4673b2", "#5d8dcc"], dark: ["#26468a", "#203c78"],
     wall: ["#eaf5f5", "#dcedf0"], stone: ["#a5cdd8", "#97c2cf", "#b4d8e1"], roof: ["#2263c9", "#1d57b5", "#2e74da"], trim: ["#153d80", "#113470"],
-    leaf: ["#33ad93", "#2aa088", "#40bca2"], leaf2: ["#7fdccb", "#6dd0be", "#92e6d6"], pine: ["#1f858a", "#1a777d", "#279396"], path: ["#e6ecd6", "#d8e0c8"], water: "#1c8fe0", flag: ["#ff8a1f"],
+    leaf: ["#3f8fe8", "#3582da", "#4d9cf2"], leaf2: ["#a4d0ff", "#92c4fb", "#b6daff"], pine: ["#2560bc", "#1f55aa", "#2e6ccb"], path: ["#e6ecd6", "#d8e0c8"], water: "#1c8fe0", flag: ["#ff8a1f"],
   },
   forest: {
     grass: ["#6fae2b", "#64a125", "#7aba33"], dirt: ["#7d6334", "#70582d"], rock: ["#8b9a6e", "#7e8d62", "#98a77b"], dark: ["#55663c", "#4a5a34"],

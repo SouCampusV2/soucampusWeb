@@ -2,8 +2,7 @@ import { FadeIn } from "@/components/FadeIn";
 import { GuidePicker } from "@/components/GuidePicker";
 import { getWikiArticle } from "@/lib/wiki";
 
-// «Got the map. Now what?» на главной (29.12, лаборатория /admin/lab-home,
-// вариант П1, выбор владельца). Слева вопросы, справа ответ и ссылка на
+// «Got the map. Now what?» на главной (29.12, выбор владельца). Слева вопросы, справа ответ и ссылка на
 // статью. Ответ — summary статьи из wiki.ts: правка там меняет и главную.
 
 const QUESTIONS = [
