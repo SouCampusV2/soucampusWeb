@@ -155,7 +155,7 @@ describe("fillData", () => {
     expect(answers("chunkfactory")).toEqual({
       themes: ["Science Fiction"], versions: ["26.3", "1.21"], size: [150, null, 150], price: "3.00",
     });
-    expect(answers("chunkfactory", { fileSize: { length: 400, height: 90, width: 400 } })).toMatchObject({ size: [150, 90, 150] });
+    expect(answers("chunkfactory", { fileSize: { length: 400, height: 90, width: 400 } })).toMatchObject({ size: [400, 90, 400] });
   });
 
   it("cuts a long summary at the end of a sentence", () => {

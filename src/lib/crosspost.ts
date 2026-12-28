@@ -394,15 +394,14 @@ const cfTags = (specs: ProductSpecs) => [
 ];
 
 /**
- * Длина, высота, ширина. Размер карты — игровая зона, её называет автор в
- * тексте (владелец, 28.12: спавн 150 × 150, а вода вокруг 400 × 400). Файл
- * меряет всё вместе с водой, поэтому из него берётся только то, чего в тексте нет.
+ * Длина, высота, ширина для полей формы: точные, из файла, вместе с водой
+ * вокруг. В описании остаётся игровая зона, как её назвал автор (владелец,
+ * 28.12). Файл не прочитался — берём числа из текста.
  */
 function sizeNumbers({ fileSize, size }: ListingSource): (number | null)[] {
+  if (fileSize) return [fileSize.length, fileSize.height, fileSize.width];
   const said = size?.split(" × ").map(Number) ?? [];
-  if (said.length === 3) return said;
-  if (said.length === 2) return [said[0], fileSize?.height ?? null, said[1]];
-  return fileSize ? [fileSize.length, fileSize.height, fileSize.width] : [null, null, null];
+  return said.length === 3 ? said : [said[0] ?? null, null, said[1] ?? null];
 }
 
 function sizeAnswer(source: ListingSource): FormAnswer {
@@ -414,11 +413,9 @@ function sizeAnswer(source: ListingSource): FormAnswer {
   return {
     label,
     value: numbers.map((n) => n ?? "?").join(", "),
-    warning: !source.size
-      ? "Read from the .schem, with the water and air around the build."
-      : numbers[1] === null
-        ? "Height isn't on the site: //size in the game shows it."
-        : "The playable area from the text. Height may come from the .schem, with the air above.",
+    warning: source.fileSize
+      ? "The whole .schem, with the water around. The description keeps the playable area."
+      : "From the text. //size in the game shows the exact numbers.",
   };
 }
 
