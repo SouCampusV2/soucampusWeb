@@ -16,6 +16,20 @@
 
 ## 🔴 Ждут действия
 
+### 24. Напоминание об отзыве — включить (28.12)
+
+Порядок важен: сначала база, потом секрет.
+
+- [ ] Supabase → SQL Editor, прогнать `supabase/migrations/20261228120000_review_reminders.sql`
+      на preview, потом на проде.
+- [ ] Vercel → Settings → Environment Variables: `CRON_SECRET`, только Production.
+      Значение: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+      Не в чат.
+- [ ] Vercel → Deployments → последний прод → Redeploy: новую переменную видит только
+      новая сборка.
+- [ ] Проверить: Vercel → Settings → Cron Jobs → Run, в логах «[review-reminders]
+      отправлено …». ⚠️ Запуск настоящий: тем, кто купил 7–14 дней назад, письмо уйдёт.
+
 ### 23. «Post everywhere» — первая карта (27.12)
 
 - [ ] `/admin/crosspost` → своя карта → скопировать текст на одну площадку.

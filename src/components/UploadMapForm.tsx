@@ -147,27 +147,31 @@ export function UploadMapForm({
   const [descUploading, setDescUploading] = useState(false);
 
   // Один путь для кнопки на панели, Ctrl+V и перетаскивания (04.12).
-  async function addDescriptionImage(file: File) {
-    if (!editor) return;
+  async function uploadDescriptionImage(file: File): Promise<string | null> {
     const problem = await checkImageFile(file);
     if (problem) {
       setError(problem);
-      return;
+      return null;
     }
-
     setError(null);
+    setDescUploading(true);
+
     // Через шлюз (/api/creator/image): путь строит сервер, он же
     // проверяет права, вес и первые байты уже загруженного объекта.
-    // Проверка выше осталась удобством — она бережёт время и трафик.
-    setDescUploading(true);
     try {
-      const url = await uploadImage(file, "product");
-      editor.chain().focus().setImage({ src: url }).run();
+      return await uploadImage(file, "product");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't upload the image.");
+      return null;
     } finally {
       setDescUploading(false);
     }
+  }
+
+  async function addDescriptionImage(file: File) {
+    if (!editor) return;
+    const url = await uploadDescriptionImage(file);
+    if (url) editor.chain().focus().setImage({ src: url }).run();
   }
 
   // «Start from…» (07.12): описание своей прошлой карты в редактор —
@@ -395,6 +399,7 @@ export function UploadMapForm({
               onReady={setEditor}
               onPickImage={() => descImageInput.current?.click()}
               onImageFile={(file) => void addDescriptionImage(file)}
+              uploadImageFile={uploadDescriptionImage}
             />
             <input
               ref={descImageInput}

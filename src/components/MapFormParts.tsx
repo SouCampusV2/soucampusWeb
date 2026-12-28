@@ -2,6 +2,7 @@
 
 import type { Editor } from "@tiptap/react";
 import {
+  Crop,
   Image as ImageIcon,
   Table as TableIcon,
   TextB,
@@ -28,9 +29,11 @@ export const EDITOR_CONTENT_CLASS = `min-h-[10rem] rounded-b-2xl px-4 py-3 text-
 export function EditorToolbar({
   editor,
   onPickImage,
+  onCropImage,
 }: {
   editor: Editor | null;
   onPickImage: () => void;
+  onCropImage: () => void;
 }) {
   if (!editor) return null;
 
@@ -99,6 +102,12 @@ export function EditorToolbar({
       icon: <ImageIcon size={16} weight="bold" />,
       active: false,
       onClick: onPickImage,
+    },
+    {
+      label: "Crop image",
+      icon: <Crop size={16} weight="bold" />,
+      active: false,
+      onClick: onCropImage,
     },
     {
       label: "Insert table",

@@ -92,7 +92,7 @@ export function LinkedImageEditor({ image, discord }: { image: string; discord: 
     <RichTextEditor
       content={`<p>Кликни по картинке и нажми Link (иконка цепочки) — увидишь текущую ссылку. Пустое поле снимает её. Здесь ничего не сохраняется.</p><a href="${discord}"><img src="${image}" width="360"></a>`}
       onReady={() => {}}
-      onPickImage={() => {}}
+      onPickImage={() => {}} uploadImageFile={async () => null}
     />
   );
 }

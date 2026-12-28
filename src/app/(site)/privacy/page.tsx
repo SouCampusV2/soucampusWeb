@@ -95,7 +95,7 @@ const SECTIONS: Section[] = [
       },
       {
         term: "Purchases",
-        text: "Which maps you bought, when, and for how much. We need this to give you the download and to keep proper accounts. The creator of a map you bought or got for free sees your username and the date in their dashboard, never your email.",
+        text: "Which maps you bought, when, and for how much. We need this to give you the download and to keep proper accounts. The creator of a map you bought or got for free sees your username and the date in their dashboard, never your email. About a week after you buy a map we send one email asking what you think of it: once per account, not after every purchase, and not if you already left a review.",
       },
       {
         // С 2026-09-26: журнал скачиваний (download_events). Хэш, а не

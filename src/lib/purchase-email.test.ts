@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPurchaseEmail, formatMoney, orderRefFrom } from "@/lib/purchase-email";
 import { SELLER, WAIVER_TEXT } from "@/lib/legal";
+import { DISCORD_INVITE } from "@/lib/site";
 
 const base = {
   items: [{ title: "Hollow Wharf", priceCents: 300, quantity: 1 }],
@@ -25,6 +26,14 @@ describe("buildPurchaseEmail", () => {
       expect(part).toContain(SELLER.name);
       expect(part).toContain("support@soucampus.online");
       expect(part).toContain(WAIVER_TEXT);
+    }
+  });
+
+  it("invites to the Discord server in both versions", () => {
+    const mail = buildPurchaseEmail(base);
+    for (const part of [mail.text, mail.html]) {
+      expect(part).toContain(DISCORD_INVITE);
+      expect(part).toContain("https://soucampus.online/settings#discord");
     }
   });
 

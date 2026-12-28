@@ -171,12 +171,11 @@ export function EditMapForm({
 
   // Один путь для картинки описания, откуда бы она ни пришла: кнопка на
   // панели, буфер обмена или перетаскивание (04.12).
-  async function addDescriptionImage(file: File) {
-    if (!editor) return;
+  async function uploadDescriptionImage(file: File): Promise<string | null> {
     const problem = await checkImageFile(file);
     if (problem) {
       setError(problem);
-      return;
+      return null;
     }
     setError(null);
     setDescUploading(true);
@@ -184,13 +183,19 @@ export function EditMapForm({
     // Через шлюз (/api/creator/image): путь строит сервер, он же
     // проверяет права, вес и первые байты уже загруженного объекта.
     try {
-      const url = await uploadImage(file, "product");
-      editor.chain().focus().setImage({ src: url }).run();
+      return await uploadImage(file, "product");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't upload the image.");
+      return null;
     } finally {
       setDescUploading(false);
     }
+  }
+
+  async function addDescriptionImage(file: File) {
+    if (!editor) return;
+    const url = await uploadDescriptionImage(file);
+    if (url) editor.chain().focus().setImage({ src: url }).run();
   }
 
   function insertDescriptionImage(event: React.ChangeEvent<HTMLInputElement>) {
@@ -504,6 +509,7 @@ export function EditMapForm({
               onReady={setEditor}
               onPickImage={() => descImageInput.current?.click()}
               onImageFile={(file) => void addDescriptionImage(file)}
+              uploadImageFile={uploadDescriptionImage}
             />
             <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
               {descUploading
