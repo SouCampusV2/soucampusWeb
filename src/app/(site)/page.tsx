@@ -3,6 +3,7 @@ import { Stats } from "@/components/Stats";
 import { RecentProjects } from "@/components/RecentProjects";
 import { ClientReviews } from "@/components/ClientReviews";
 import { CountriesMarquee } from "@/components/CountriesMarquee";
+import { HomeGuides } from "@/components/HomeGuides";
 import { HowItWorks } from "@/components/HowItWorks";
 import { WhoIsSouCampus } from "@/components/WhoIsSouCampus";
 import { getAllProjects } from "@/lib/projects";
@@ -64,6 +65,7 @@ export default async function Home() {
       <CountriesMarquee />
       <ClientReviews reviews={reviews} />
       <HowItWorks showContact />
+      <HomeGuides />
     </main>
   );
 }

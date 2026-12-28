@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/Button";
 
-type Guide = { question: string; slug: string; title: string; summary: string };
+type Guide = { question: string; slug: string; summary: string };
 
 export function GuidePicker({ guides }: { guides: Guide[] }) {
   const [active, setActive] = useState(0);
