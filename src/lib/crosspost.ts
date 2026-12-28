@@ -16,16 +16,20 @@
 // ИИ в рекламных материалах запрещён.
 
 import type { ProductSpecs } from "@/lib/products";
+import type { Patches } from "@/lib/picture-patches";
 import { DISCORD_INVITE, SITE_URL } from "@/lib/site";
 
 export type PlatformKey = "pmc" | "bbb" | "mcmodels" | "chunkfactory";
 type Format = "bbcode" | "text";
 
+/** true — любые ссылки, "discord" — только на Discord, false — никаких. */
+export type OwnLinks = boolean | "discord";
+
 export type Platform = {
   label: string;
   format: Format;
   /** Можно ли ссылаться на свой сайт и Discord. */
-  ownLinks: boolean;
+  ownLinks: OwnLinks;
   /** Берёт ли работы портфолио — постройки без файла на продажу. */
   takesWorks: boolean;
   openUrl: string;
@@ -62,7 +66,8 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
   bbb: {
     label: "BuiltByBit",
     format: "bbcode",
-    ownLinks: false,
+    // Решение владельца 28.12: баннеры и ссылки на Discord, на сайт — нет.
+    ownLinks: "discord",
     takesWorks: false,
     openUrl: "https://builtbybit.com/resources/creators",
     // «Must be shorter than 40 characters» — форма, 27.12.
@@ -75,11 +80,13 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
       "Category: Minecraft, then Minecraft builds.",
       "The title can't have the price, sales, emojis, opinions or a lot of caps.",
       "Description: press [ ] in the editor toolbar before pasting, then press it again to check the look.",
+      "Our web address on a cover counts as an ad: paint it over in the Pictures tab.",
       "Cover is cropped to 2:1, at least 1024x512. The carousel in Media takes up to 5 pictures.",
       "Languages: pick “This product doesn't contain text” if there are no signs or menus.",
       "Both AI questions are yours to answer. Marketing covers the pictures and the description text.",
       "Paid maps cost at least $3.99 there and need a Tebex wallet connected first.",
-      "No links to our site or Discord in the text. Read the rules before using Custom links.",
+      "Links in the text go to Discord only, never to our site. The banners from the site stay as pictures.",
+      "Their rule 5.2 bans services and ads in resources, so the “Want something custom?” banner is left out. You can switch it on under Pictures inside the description.",
       "Once it is live, put its address into the map's BuiltByBit field if you want to sell it there instead.",
     ],
   },
@@ -160,7 +167,31 @@ export const KNOWN_BANNERS: Record<string, ImageRole> = {
   "45800bb8193af84a": "covered", // Want something custom?
   f996470c65a68ed1: "covered", // Any problem?
 };
+const CUSTOM_BANNER = "45800bb8193af84a";
+const SUPPORT_BANNER = "f996470c65a68ed1";
 const HEADING_TEXT = "About the build";
+
+/**
+ * Роли картинок для одной площадки. BuiltByBit показывает баннеры как есть
+ * (28.12, просьба владельца), кроме заказа построек: это реклама услуг,
+ * правило 5.2. Выбор руками для него хранится отдельно, под `bbb:<отпечаток>`:
+ * иначе включённый там баннер появился бы и на Planet Minecraft.
+ */
+export const roleKey = (key: PlatformKey, hash: string) => (key === "bbb" ? `bbb:${hash}` : hash);
+
+export function withRoles(key: PlatformKey, source: ListingSource, saved: Record<string, ImageRole>): ListingSource {
+  return {
+    ...source,
+    textImages: source.textImages?.map((image) => {
+      const own = saved[roleKey(key, image.hash)];
+      if (own) return { ...image, role: own };
+      if (key !== "bbb" || image.role === "skip") return image;
+      return { ...image, role: image.hash === CUSTOM_BANNER ? "skip" : "picture" };
+    }),
+  };
+}
+
+const SUPPORT_BLOCK = "support";
 
 /** Готовый кусок текста в конце поста. Один на все карты, свой у площадки. */
 export type Block = { id: string; title: string; text: string; on: boolean };
@@ -188,6 +219,16 @@ export function defaultBlocks(key: PlatformKey): Block[] {
   // Наши заготовки написаны с ИИ, а MCModels его запрещает: блок владелец
   // добавит своими словами.
   if (key === "mcmodels") return [];
+  if (key === "bbb") {
+    return [
+      // Есть баннер с тем же смыслом — buildListing этот блок не добавит.
+      block(
+        SUPPORT_BLOCK,
+        "Any problem?",
+        `[b]Any problem?[/b]\nSomething doesn't paste right or a file is missing? Open a ticket and I'll sort it out within 24 hours.\n[url=${DISCORD_INVITE}]Join our Discord[/url]`,
+      ),
+    ];
+  }
   const heading = PLATFORMS[key].format === "bbcode" ? "[b]Any problem?[/b]" : "Any problem?";
   return [
     block(
@@ -240,7 +281,14 @@ function decode(text: string): string {
   });
 }
 
-const URL_IN_TEXT = /(?:https?:\/\/|www\.)\S+|\b(?:soucampus\.online|discord\.gg|discord\.com)(?:\/\S*)?/gi;
+const URL_IN_TEXT = /(?:https?:\/\/|www\.)[^\s[\]]+|\b(?:soucampus\.online|discord\.gg|discord\.com)(?:\/[^\s[\]]*)?/gi;
+
+/** Адрес на самом Discord, а не «discord.com» где-то внутри чужого. */
+const DISCORD_URL = /^(?:https?:\/\/)?(?:www\.)?discord\.(?:gg|com)(?:[/?#]|$)/i;
+
+function linkAllowed(url: string, ownLinks: OwnLinks): boolean {
+  return ownLinks === "discord" ? DISCORD_URL.test(url) : ownLinks;
+}
 
 /**
  * HTML описания → разметка площадки.
@@ -254,7 +302,7 @@ const URL_IN_TEXT = /(?:https?:\/\/|www\.)\S+|\b(?:soucampus\.online|discord\.gg
 export function convertHtml(
   html: string,
   format: Format,
-  ownLinks: boolean,
+  ownLinks: OwnLinks,
   image: (url: string) => string = () => "",
 ): string {
   const bb = format === "bbcode";
@@ -311,28 +359,34 @@ export function convertHtml(
         const href = decode(/href="([^"]*)"/i.exec(token)?.[1] ?? "");
         link = { at: out.length, href: href.startsWith("/") ? `${SITE_URL}${href}` : href };
       } else if (link) {
-        const text = out.slice(link.at);
-        out = out.slice(0, link.at);
+        // Картинка приходит с пустыми строками вокруг: их место снаружи ссылки.
+        const [, before, text, after] = /^(\s*)([^]*?)(\s*)$/.exec(out.slice(link.at))!;
+        out = out.slice(0, link.at) + before;
         // Ссылка вокруг выброшенного баннера: подписи не осталось.
-        if (!text.trim()) out += "";
-        else if (!ownLinks || !link.href) out += text;
+        if (!text) out += "";
+        else if (!link.href || !linkAllowed(link.href, ownLinks)) out += text;
         else if (bb) out += `[url=${link.href}]${text}[/url]`;
         else out += text === link.href ? text : `${text} (${link.href})`;
+        out += after;
         link = null;
       }
     }
   }
-  if (!ownLinks) {
+  if (ownLinks !== true) {
     out = out
       .split("\n")
       .map((line) => {
-        const clean = line.replace(URL_IN_TEXT, "");
+        // Адреса внутри тегов уже проверены выше, чистим только текст.
+        const clean = line
+          .split(/(\[img\].*?\[\/img\]|\[url=[^\]]*\])/)
+          .map((part, i) => (i % 2 ? part : part.replace(URL_IN_TEXT, (url) => (linkAllowed(url, ownLinks) ? url : ""))))
+          .join("");
         // «More information: <ссылка>» без ссылки ничего не говорит.
         return clean !== line && /:\s*$/.test(clean) ? "" : clean;
       })
-      .join("\n")
-      // Писать автору на площадке можно и нужно там же.
-      .replace(/\bon (?:my |our )?Discord\b/gi, "here");
+      .join("\n");
+    // Писать автору на площадке можно и нужно там же.
+    if (!ownLinks) out = out.replace(/\bon (?:my |our )?Discord\b/gi, "here");
   }
   return out
     .replace(/[ \t]+\n/g, "\n")
@@ -342,9 +396,13 @@ export function convertHtml(
 
 /** Что из текста площадка не пропустит. Для правок руками — предупреждение. */
 export function forbiddenMentions(key: PlatformKey, text: string): string[] {
-  if (PLATFORMS[key].ownLinks) return [];
-  const rest = text.replace(URL_IN_TEXT, "");
-  return [...new Set([...(text.match(URL_IN_TEXT) ?? []), ...(rest.match(/\bdiscord\b/gi) ?? [])])];
+  const { ownLinks } = PLATFORMS[key];
+  if (ownLinks === true) return [];
+  // Картинка — не ссылка: её адрес читатель не видит.
+  const visible = text.replace(/\[img\].*?\[\/img\]/gi, "");
+  const urls = (visible.match(URL_IN_TEXT) ?? []).filter((url) => !linkAllowed(url, ownLinks));
+  const names = ownLinks === "discord" ? [] : (visible.replace(URL_IN_TEXT, "").match(/\bdiscord\b/gi) ?? []);
+  return [...new Set([...urls, ...names])];
 }
 
 // Наши словари (product-specs.ts) → варианты формы BuiltByBit, сняты с неё
@@ -496,7 +554,7 @@ export function formUrl(key: PlatformKey, source: ListingSource): string {
 }
 
 /** Что расширение вставит в форму (tools/form-filler). */
-export function fillData(key: PlatformKey, source: ListingSource, listing: Listing) {
+export function fillData(key: PlatformKey, source: ListingSource, listing: Listing, patches: Patches = {}) {
   const link = key === "pmc" ? pmcDownload(source) : undefined;
   return {
     soucampus: 1,
@@ -504,6 +562,8 @@ export function fillData(key: PlatformKey, source: ListingSource, listing: Listi
     slug: source.slug,
     ...listing,
     images: source.images.map((url) => new URL(url, SITE_URL).href),
+    // Что закрасить, по порядку картинок: расширение красит само (2.3).
+    patches: source.images.map((url) => patches[url] ?? []),
     category: key === "chunkfactory" ? cfCategory(source.specs).name : PMC_CATEGORY,
     tags: source.specs ? (key === "chunkfactory" ? cfTags(source.specs) : tagsOf(source.specs)) : [],
     answers: fillAnswers(key, source),
@@ -601,10 +661,14 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
   // Правила продавца 6e: свои условия использования в описании запрещены.
   const allowed =
     key === "mcmodels" ? description.replace(/(^|\n\n)[^\n\w]*(?:Usage|License)[^\n\w]*\n\n[^\n]+(?=\n\n|$)/gi, "").trim() : description;
-  const extras = blocks.filter((b) => b.on).map((b) => b.text.trim());
+  const supportShown = source.textImages?.some((i) => i.hash === SUPPORT_BANNER && i.role === "picture");
+  const extras = blocks
+    .filter((b) => b.on && !(key === "bbb" && b.id === SUPPORT_BLOCK && supportShown))
+    .map((b) => b.text.trim());
   const summary = convertHtml(plainToHtml(source.summary), format, ownLinks);
   const oneLine = fitLine(
-    convertHtml(plainToHtml(source.summary), "text", ownLinks).replace(/\s+/g, " "),
+    // Краткое описание — одна строка поиска, ссылке в нём не место.
+    convertHtml(plainToHtml(source.summary), "text", ownLinks === true).replace(/\s+/g, " "),
     PLATFORMS[key].summaryMax,
   );
   const factLines = source.facts.map((f) => `${f.label}: ${f.value}`);

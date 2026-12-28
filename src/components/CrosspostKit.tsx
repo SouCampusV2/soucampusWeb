@@ -6,6 +6,7 @@ import { BUTTON_COLORS, BUTTON_PILL, INLINE_LINK, NEW_TAB, TOGGLE_PILL_COLORS } 
 import DiscordPreview from "@/components/DiscordPreview";
 import { FillReport, useFormFiller, type Filler } from "@/components/FormFiller";
 import { TextField } from "@/components/MapFormParts";
+import { PictureCover, usePatchedImages } from "@/components/PictureCover";
 import { PlatformPreview } from "@/components/PlatformPreview";
 import { ZoomImage } from "@/components/ZoomImage";
 import { useHydrated } from "@/lib/useHydrated";
@@ -18,6 +19,8 @@ import {
   formUrl,
   PLATFORM_KEYS,
   PLATFORMS,
+  roleKey,
+  withRoles,
   type Block,
   type ImageRole,
   type Listing,
@@ -25,6 +28,7 @@ import {
   type PlatformKey,
 } from "@/lib/crosspost";
 import { draftProblems, siteProblems } from "@/lib/crosspost-checks";
+import { drawPicture, type Patch, type Patches } from "@/lib/picture-patches";
 import type { ShowcasePost } from "@/lib/discord-showcase";
 
 // Рабочее место /admin/crosspost: превью поста на каждой площадке, правка,
@@ -48,11 +52,13 @@ type Draft = {
   formUrl?: string;
 };
 type Tab = "discord" | PlatformKey;
-type View = "preview" | "edit" | "blocks";
+type View = "preview" | "edit" | "pictures" | "blocks";
 
 const draftKey = (s: ListingSource, key: PlatformKey) => `crosspost2:${s.kind}:${s.slug}:${key}`;
 const blocksKey = (key: PlatformKey) => `crosspost:blocks:${key}`;
 const ROLES_KEY = "crosspost:pictures";
+const PATCHES_KEY = "crosspost:patches";
+const NO_PATCHES: Patches = {};
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -71,21 +77,8 @@ function write(key: string, value: unknown) {
 }
 
 /** Картинка сайта → JPG: webp площадка может и не принять. */
-async function saveAsJpg(url: string, name: string, maxBytes = Infinity): Promise<void> {
-  // reload: в кэше может лежать ответ на обычный <img>, без разрешения CORS.
-  const res = await fetch(url, { cache: "reload" });
-  if (!res.ok) throw new Error(`picture answered ${res.status}`);
-  const bitmap = await createImageBitmap(await res.blob());
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no canvas");
-  // У JPG нет прозрачности — без фона она стала бы чёрной.
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
+async function saveAsJpg(url: string, name: string, maxBytes = Infinity, patches: Patch[] = []): Promise<void> {
+  const canvas = await drawPicture(url, patches);
   // Не влезла в предел площадки — жмём сильнее, размер кадра не трогаем.
   let blob: Blob | null = null;
   for (const quality of [0.95, 0.88, 0.8, 0.7, 0.6]) {
@@ -140,13 +133,14 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
   );
   const [roles, setRoles] = useState(() => read<Record<string, ImageRole>>(ROLES_KEY, {}));
 
-  const source: ListingSource = {
-    ...original,
-    textImages: original.textImages?.map((i) => ({ ...i, role: roles[i.hash] ?? i.role })),
-  };
-  const siteIssues = siteProblems(source);
+  const [patches, setPatches] = useState(() => read<Patches>(PATCHES_KEY, {}));
+  // Закрашиваем только там, где ссылка на наш сайт запрещена.
+  const patchesFor = (key: PlatformKey) => (PLATFORMS[key].ownLinks === true ? NO_PATCHES : patches);
+
+  const sourceFor = (key: PlatformKey) => withRoles(key, original, roles);
+  const siteIssues = siteProblems(original);
   const listingFor = (key: PlatformKey) =>
-    drafts[key].edited ?? buildListing(key, { ...source, ...drafts[key].ai }, blocks[key]);
+    drafts[key].edited ?? buildListing(key, { ...sourceFor(key), ...drafts[key].ai }, blocks[key]);
 
   const filler = useFormFiller((key, url) => {
     // Свой адрес черновика есть только у BuiltByBit, у остальных он до
@@ -156,12 +150,12 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
   const fill = (list: PlatformKey[]) =>
     filler.fill(
       list.map((key) => ({
-        url: drafts[key].formUrl ?? formUrl(key, source),
-        data: fillData(key, source, listingFor(key)),
+        url: drafts[key].formUrl ?? formUrl(key, original),
+        data: fillData(key, original, listingFor(key), patchesFor(key)),
       })),
     );
   const toFill = keys.filter((key) => FILLABLE.includes(key) && !drafts[key].posted);
-  const unfinished = toFill.filter((key) => draftProblems(key, source, listingFor(key), blocks[key]).length > 0);
+  const unfinished = toFill.filter((key) => draftProblems(key, original, listingFor(key), blocks[key]).length > 0);
   const names = (list: PlatformKey[]) => list.map((key) => PLATFORMS[key].label).join(", ");
 
   function saveDraft(key: PlatformKey, next: Draft) {
@@ -172,8 +166,14 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
     setBlocks((current) => ({ ...current, [key]: next }));
     write(blocksKey(key), next);
   }
-  function saveRole(hash: string, role: ImageRole) {
-    const next = { ...roles, [hash]: role };
+  function savePatches(url: string, list: Patch[]) {
+    const next = { ...patches, [url]: list };
+    if (!list.length) delete next[url];
+    setPatches(next);
+    write(PATCHES_KEY, next);
+  }
+  function saveRole(key: PlatformKey, hash: string, role: ImageRole) {
+    const next = { ...roles, [roleKey(key, hash)]: role };
     setRoles(next);
     write(ROLES_KEY, next);
   }
@@ -217,7 +217,7 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
             </>
           ) : (
             <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-              Needs the SouCampus form filler 2.2 in Chrome. Open chrome://extensions, press the reload arrow on its
+              Needs the SouCampus form filler 2.3 in Chrome. Open chrome://extensions, press the reload arrow on its
               card, allow the new sites, then reload this page.
             </p>
           )}
@@ -264,7 +264,7 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
         <PlatformPanel
           key={tab}
           platform={tab}
-          source={source}
+          source={sourceFor(tab)}
           aiReady={aiReady}
           view={view}
           onView={setView}
@@ -272,7 +272,9 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
           onDraft={(next) => saveDraft(tab, next)}
           blocks={blocks[tab]}
           onBlocks={(next) => saveBlocks(tab, next)}
-          onRole={saveRole}
+          onRole={(hash, role) => saveRole(tab, hash, role)}
+          patches={patchesFor(tab)}
+          onPatches={savePatches}
           filler={filler}
           onFill={() => fill([tab])}
         />
@@ -301,6 +303,8 @@ function PlatformPanel({
   blocks,
   onBlocks,
   onRole,
+  patches,
+  onPatches,
   filler,
   onFill,
 }: {
@@ -314,6 +318,8 @@ function PlatformPanel({
   blocks: Block[];
   onBlocks: (next: Block[]) => void;
   onRole: (hash: string, role: ImageRole) => void;
+  patches: Patches;
+  onPatches: (url: string, next: Patch[]) => void;
   filler: Filler;
   onFill: () => void;
 }) {
@@ -321,6 +327,10 @@ function PlatformPanel({
   const [imageNote, setImageNote] = useState<string | null>(null);
 
   const platform = PLATFORMS[key];
+  const images = usePatchedImages(source.images, patches);
+  const canCover = platform.ownLinks !== true && source.images.length > 0;
+  // Вкладка общая на все площадки, а закраска есть не у каждой.
+  const shown = view === "pictures" && !canCover ? "preview" : view;
   const listing = draft.edited ?? buildListing(key, { ...source, ...draft.ai }, blocks);
   const answers = formAnswers(key, source);
   const problems = draftProblems(key, source, listing, blocks);
@@ -332,7 +342,7 @@ function PlatformPanel({
     let failed = 0;
     for (const [i, url] of source.images.entries()) {
       try {
-        await saveAsJpg(url, `${source.slug}-${i + 1}.jpg`, platform.imageMaxBytes);
+        await saveAsJpg(url, `${source.slug}-${i + 1}.jpg`, platform.imageMaxBytes, patches[url]);
       } catch (err) {
         console.warn("Картинка не сохранилась:", url, err);
         failed += 1;
@@ -397,16 +407,17 @@ function PlatformPanel({
               [
                 ["preview", "Preview"],
                 ["edit", "Edit text"],
+                ...(canCover ? [["pictures", "Pictures"]] : []),
                 ["blocks", "Saved blocks"],
               ] as [View, string][]
             ).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
-                aria-pressed={view === id}
+                aria-pressed={shown === id}
                 onClick={() => onView(id)}
                 className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  view === id ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
+                  shown === id ? TOGGLE_PILL_COLORS.on : TOGGLE_PILL_COLORS.off
                 }`}
               >
                 {label}
@@ -414,7 +425,7 @@ function PlatformPanel({
             ))}
           </div>
 
-          {platform.ai && view !== "blocks" && (
+          {platform.ai && shown !== "blocks" && shown !== "pictures" && (
             <AiWriter
               source={source}
               platform={key}
@@ -433,16 +444,18 @@ function PlatformPanel({
             </ul>
           )}
 
-          {view === "preview" && (
+          {shown === "pictures" && <PictureCover images={source.images} patches={patches} onChange={onPatches} />}
+
+          {shown === "preview" && (
             <>
-              <PlatformPreview platform={key} listing={listing} images={source.images} />
+              <PlatformPreview platform={key} listing={listing} images={images} />
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 The text, its order and the pictures are exact. Fonts and layout on {platform.label} will differ.
               </p>
             </>
           )}
 
-          {view === "edit" && (
+          {shown === "edit" && (
             <>
               <TextField id="crosspost-title" label="Title" value={listing.title} onChange={(title) => edit({ title })} />
               {listing.summary !== undefined && (
@@ -518,7 +531,7 @@ function PlatformPanel({
             </>
           )}
 
-          {view === "blocks" && (
+          {shown === "blocks" && (
             <BlocksEditor
               label={platform.label}
               blocks={blocks}

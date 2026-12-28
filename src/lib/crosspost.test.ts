@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildListing, convertHtml, fillData, forbiddenMentions, formAnswers, formUrl, plainToHtml, PLATFORM_KEYS, type ListingSource } from "@/lib/crosspost";
+import { buildListing, convertHtml, fillData, forbiddenMentions, formAnswers, formUrl, plainToHtml, PLATFORM_KEYS, withRoles, type ListingSource } from "@/lib/crosspost";
 
 const source: ListingSource = {
   kind: "map",
@@ -43,7 +43,7 @@ describe("buildListing", () => {
   });
 
   it("never leaves our links where they are banned", () => {
-    for (const key of ["bbb", "mcmodels", "chunkfactory"] as const) {
+    for (const key of ["mcmodels", "chunkfactory"] as const) {
       const { body } = buildListing(key, source);
       expect(body).not.toMatch(/https?:|soucampus\.online|discord/i);
       expect(body).toContain("our shop");
@@ -58,6 +58,40 @@ describe("buildListing", () => {
     expect(body).toContain("Join our Discord");
     expect(buildListing("pmc", { ...source, priceCents: 0 }).body).toMatch(/sign in on our website and join our Discord[^]*Download it free/);
     expect(buildListing("pmc", { ...source, kind: "work" }).body).toContain("/portfolio/hollow-wharf?");
+  });
+
+  it("gives BuiltByBit the banners and Discord links, but never our site", () => {
+    const pic = (name: string) => `https://x.supabase.co/${name}.png`;
+    const linked = (href: string, name: string) => `<a href="${href}"><img src="${pic(name)}"></a>`;
+    const invite = "https://discord.com/invite/abc";
+    const withBanners: ListingSource = {
+      ...source,
+      descriptionHtml: `<img src="${pic("about")}">${source.descriptionHtml}${linked("/contact", "facts")}${linked(invite, "custom")}${linked(invite, "support")}<p>Fake <a href="https://evil.com/discord.com/x">link</a></p>`,
+      textImages: [
+        { url: pic("about"), hash: "caab19ca4a5bf4bc", role: "heading" },
+        { url: pic("facts"), hash: "f", role: "covered" },
+        { url: pic("custom"), hash: "45800bb8193af84a", role: "covered" },
+        { url: pic("support"), hash: "f996470c65a68ed1", role: "covered" },
+      ],
+    };
+    const { body } = buildListing("bbb", withRoles("bbb", withBanners, {}));
+    expect(body).toContain(`[img]${pic("about")}[/img]`);
+    expect(body).toContain(`[url=${invite}][img]${pic("support")}[/img][/url]`);
+    // Баннер вёл на наш сайт: картинка остаётся, ссылка — нет.
+    expect(body).toContain(`\n[img]${pic("facts")}[/img]`);
+    expect(body).not.toMatch(/soucampus\.online|evil\.com|custom\.png/);
+    // Баннер поддержки есть — текстовый блок о том же не нужен.
+    expect(body).not.toContain("Any problem?");
+    expect(forbiddenMentions("bbb", body)).toEqual([]);
+
+    // Включённый для BuiltByBit баннер услуг не попадает на Planet Minecraft.
+    const saved = { "bbb:45800bb8193af84a": "picture" as const };
+    expect(buildListing("bbb", withRoles("bbb", withBanners, saved)).body).toContain("custom.png");
+    expect(buildListing("pmc", withRoles("pmc", withBanners, saved)).body).not.toContain("custom.png");
+  });
+
+  it("without the support banner BuiltByBit gets a text with the invite", () => {
+    expect(buildListing("bbb", source).body).toMatch(/Any problem\?[^]*\[url=https:\/\/discord\.[^]*Join our Discord/);
   });
 
   it("leaves our terms and ready-made blocks out of MCModels", () => {
@@ -178,7 +212,9 @@ describe("fillData", () => {
 
 describe("forbiddenMentions", () => {
   it("finds a link typed by hand", () => {
-    expect(forbiddenMentions("bbb", "Join discord.gg/abc")).toEqual(["discord.gg/abc"]);
+    expect(forbiddenMentions("chunkfactory", "Join discord.gg/abc")).toEqual(["discord.gg/abc"]);
+    expect(forbiddenMentions("bbb", "Join discord.gg/abc")).toEqual([]);
+    expect(forbiddenMentions("bbb", "[url=https://soucampus.online/contact]Us[/url]")).toEqual(["https://soucampus.online/contact"]);
     expect(forbiddenMentions("pmc", "Join discord.gg/abc")).toEqual([]);
   });
 });

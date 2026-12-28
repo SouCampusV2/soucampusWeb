@@ -29,6 +29,15 @@ export type Filler = {
   fill: (jobs: Job[]) => void;
 };
 
+/**
+ * 2.3 — первая, что закрашивает картинки. Старая молча отправила бы обложку с
+ * нашим адресом, поэтому для страницы её как будто нет.
+ */
+function isCurrent(version: string): boolean {
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+  return major > 2 || (major === 2 && minor >= 3);
+}
+
 const ask = (message: object) => window.postMessage({ to: "soucampus-filler", ...message }, window.location.origin);
 
 export function useFormFiller(onForm: (platform: PlatformKey, url: string) => void): Filler {
@@ -50,7 +59,7 @@ export function useFormFiller(onForm: (platform: PlatformKey, url: string) => vo
       if (event.source !== window || event.origin !== window.location.origin) return;
       if (event.data?.from !== "soucampus-filler") return;
       const message = event.data as Message;
-      if (message.type === "ready") setVersion(message.version);
+      if (message.type === "ready") setVersion(isCurrent(message.version) ? message.version : null);
       else if (message.type === "status") patch(message.platform, () => ({ status: message.text }));
       else if (message.type === "form") formFound.current(message.platform, message.url);
       else if (message.type === "line")

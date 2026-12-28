@@ -49,7 +49,7 @@ describe("draftProblems", () => {
 
   it("notices a made-up number and a banned mention", () => {
     const listing = { title: "Hollow Wharf", body: "Over 400 chests. Ask on Discord." };
-    const found = draftProblems("bbb", source, listing, []).join("\n");
+    const found = draftProblems("chunkfactory", source, listing, []).join("\n");
     expect(found).toContain("400");
     expect(found.toLowerCase()).toContain("discord");
   });

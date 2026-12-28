@@ -42,7 +42,7 @@ it("tells the model the rules of that platform", () => {
 
 describe("textFromAnswer", () => {
   it("keeps our facts, drops scripts and banned links", () => {
-    const listing = buildListing("bbb", { ...source, ...textFromAnswer(answer) });
+    const listing = buildListing("chunkfactory", { ...source, ...textFromAnswer(answer) });
     expect(listing.summary).toBe("A harbour in the fog.");
     expect(listing.body).toContain("Files: Java world");
     expect(listing.body).toContain("[b]taverns[/b]");
