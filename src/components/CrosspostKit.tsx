@@ -18,6 +18,8 @@ import {
   formUrl,
   PLATFORM_KEYS,
   PLATFORMS,
+  roleKey,
+  withRoles,
   type Block,
   type ImageRole,
   type Listing,
@@ -140,13 +142,10 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
   );
   const [roles, setRoles] = useState(() => read<Record<string, ImageRole>>(ROLES_KEY, {}));
 
-  const source: ListingSource = {
-    ...original,
-    textImages: original.textImages?.map((i) => ({ ...i, role: roles[i.hash] ?? i.role })),
-  };
-  const siteIssues = siteProblems(source);
+  const sourceFor = (key: PlatformKey) => withRoles(key, original, roles);
+  const siteIssues = siteProblems(original);
   const listingFor = (key: PlatformKey) =>
-    drafts[key].edited ?? buildListing(key, { ...source, ...drafts[key].ai }, blocks[key]);
+    drafts[key].edited ?? buildListing(key, { ...sourceFor(key), ...drafts[key].ai }, blocks[key]);
 
   const filler = useFormFiller((key, url) => {
     // Свой адрес черновика есть только у BuiltByBit, у остальных он до
@@ -156,12 +155,12 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
   const fill = (list: PlatformKey[]) =>
     filler.fill(
       list.map((key) => ({
-        url: drafts[key].formUrl ?? formUrl(key, source),
-        data: fillData(key, source, listingFor(key)),
+        url: drafts[key].formUrl ?? formUrl(key, original),
+        data: fillData(key, original, listingFor(key)),
       })),
     );
   const toFill = keys.filter((key) => FILLABLE.includes(key) && !drafts[key].posted);
-  const unfinished = toFill.filter((key) => draftProblems(key, source, listingFor(key), blocks[key]).length > 0);
+  const unfinished = toFill.filter((key) => draftProblems(key, original, listingFor(key), blocks[key]).length > 0);
   const names = (list: PlatformKey[]) => list.map((key) => PLATFORMS[key].label).join(", ");
 
   function saveDraft(key: PlatformKey, next: Draft) {
@@ -172,8 +171,8 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
     setBlocks((current) => ({ ...current, [key]: next }));
     write(blocksKey(key), next);
   }
-  function saveRole(hash: string, role: ImageRole) {
-    const next = { ...roles, [hash]: role };
+  function saveRole(key: PlatformKey, hash: string, role: ImageRole) {
+    const next = { ...roles, [roleKey(key, hash)]: role };
     setRoles(next);
     write(ROLES_KEY, next);
   }
@@ -264,7 +263,7 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
         <PlatformPanel
           key={tab}
           platform={tab}
-          source={source}
+          source={sourceFor(tab)}
           aiReady={aiReady}
           view={view}
           onView={setView}
@@ -272,7 +271,7 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
           onDraft={(next) => saveDraft(tab, next)}
           blocks={blocks[tab]}
           onBlocks={(next) => saveBlocks(tab, next)}
-          onRole={saveRole}
+          onRole={(hash, role) => saveRole(tab, hash, role)}
           filler={filler}
           onFill={() => fill([tab])}
         />

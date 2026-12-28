@@ -20,15 +20,19 @@
 
 Порядок важен: сначала база, потом секрет.
 
-- [ ] Supabase → SQL Editor, прогнать `supabase/migrations/20261228120000_review_reminders.sql`
+- [x] (28.12, со слов владельца) Supabase → SQL Editor, прогнать `supabase/migrations/20261228120000_review_reminders.sql`
       на preview, потом на проде.
-- [ ] Vercel → Settings → Environment Variables: `CRON_SECRET`, только Production.
+- [x] (28.12, со слов владельца) Vercel → Settings → Environment Variables: `CRON_SECRET`, только Production.
       Значение: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
       Не в чат.
-- [ ] Vercel → Deployments → последний прод → Redeploy: новую переменную видит только
+- [x] (28.12, со слов владельца) Vercel → Deployments → последний прод → Redeploy: новую переменную видит только
       новая сборка.
-- [ ] Проверить: Vercel → Settings → Cron Jobs → Run, в логах «[review-reminders]
-      отправлено …». ⚠️ Запуск настоящий: тем, кто купил 7–14 дней назад, письмо уйдёт.
+- [x] Пробный запуск 28.12: «отправлено 0, не ушло 0», секрет подхвачен. Где: Vercel →
+      Observability → Schedules → Cron Jobs → «⋯».
+- [ ] Первое настоящее письмо: посмотреть в тех же логах, когда появится покупка старше
+      7 дней. Пустой запуск таблицу `review_reminders` и почту не проверяет.
+- [ ] (Claude) Vercel пометил Cron Jobs устаревшими, зовёт на Schedules. Прочитать их
+      инструкцию и переехать; даты отключения на 28.12 не названо.
 
 ### 23. «Post everywhere» — первая карта (27.12)
 
@@ -42,7 +46,7 @@
 
 **Завтра, 29.12, по порядку:**
 
-- [ ] Обновить расширение до 2.2: `chrome://extensions` → круглая стрелка на карточке →
+- [x] (28.12) Обновить расширение до 2.2: `chrome://extensions` → круглая стрелка на карточке →
       разрешить новые сайты.
 - [ ] BuiltByBit: удалить пробные черновики Crownhill (№149857) и test (№149818), иначе
       их станет больше.
