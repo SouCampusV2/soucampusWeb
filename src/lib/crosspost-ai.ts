@@ -37,6 +37,7 @@ const RULES: Partial<Record<PlatformKey, string[]>> = {
   pmc: [
     "Ads for paid services are banned: no prices, fees, discounts, commissions or offers to build something for the reader.",
     "The post is about the build itself, not about a server or a shop.",
+    "If the text says the map is paid, or that a download needs an account and Discord, keep that line and the link after it.",
     "AI must not replace the builder's own words: stay close to the current text, fix and reorder it, don't rewrite it from scratch.",
   ],
   bbb: [

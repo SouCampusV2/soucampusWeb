@@ -25,22 +25,28 @@
 - [x] BuiltByBit: вход есть, форма — `https://builtbybit.com/resources/creators`
       → Publish a resource (27.12).
 - [x] Поставить расширение `tools/form-filler` (28.12), форма Planet Minecraft заполнилась.
+
 **Завтра, 29.12, по порядку:**
 
 - [ ] Обновить расширение до 2.2: `chrome://extensions` → круглая стрелка на карточке →
       разрешить новые сайты.
+- [ ] BuiltByBit: удалить пробные черновики Crownhill (№149857) и test (№149818), иначе
+      их станет больше.
 - [ ] Войти в этом же браузере на Planet Minecraft, BuiltByBit и ChunkFactory.
 - [ ] `/admin/crosspost` → Crownhill → прочитать тексты → «Open and fill all». Сохранить
       черновики, не публиковать. Что не вставилось — скриншот отчёта в чат.
 - [ ] То же на Hollow Wharf, после правки его текста (пункт выше): на BuiltByBit
       должна стоять цена $3.99.
 - [ ] В черновиках проверить: картинки догрузились, описание с заголовками и
-      списками, категория, версии.
+      списками, категория, версии; на ChunkFactory — размеры всего файла.
+- [ ] По желанию: в описании Crownhill дописать про воду, «Size: 150 × 150 blocks, with
+      water around it up to 400 × 400».
 
 **Позже:**
 
 - [ ] Пополнить Claude API (`platform.claude.com` → Billing) и сказать об этом: переведу
-      «Adapt with AI» с Mistral на Claude. Ключ — только в Vercel, не в чат.
+      «Adapt with AI» с Mistral на Claude Haiku 5.5. Не срочно. Ключ — в Vercel,
+      `ANTHROPIC_API_KEY`, не в чат.
 - [ ] Прочитать у Planet Minecraft раздел «Promotion & Advertising» (ссылка у формы).
 - [ ] BuiltByBit: для платных карт завести и подключить кошелёк Tebex.
 - [x] ChunkFactory: заявка не нужна, раздел Vendor уже открыт (27.12).
