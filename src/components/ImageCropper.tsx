@@ -28,6 +28,12 @@ type Props = {
   src: string;
   /** Ширина к высоте: 1 — аватар, 5 — баннер. */
   aspect: number;
+  /**
+   * Выбор формы рамки — для картинки в описании (28.12): там пропорция не
+   * задана заранее. aspect: null — как у самой картинки. Задан список —
+   * `aspect` выше работает, только пока картинка не загрузилась.
+   */
+  shapes?: { label: string; aspect: number | null }[];
   /** Ширина результата в пикселях; меньше исходника — не растягиваем. */
   outputWidth: number;
   /** Скругление рамки — чтобы аватар обрезался так, как его покажут. */
@@ -41,7 +47,8 @@ const MAX_ZOOM = 4;
 
 export function ImageCropper({
   src,
-  aspect,
+  aspect: fixedAspect,
+  shapes,
   outputWidth,
   rounded = false,
   title,
@@ -56,6 +63,7 @@ export function ImageCropper({
   // y — в долях высоты. {0, 0} — по центру.
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [working, setWorking] = useState(false);
+  const [shape, setShape] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   // Загрузка картинки ради её настоящих размеров — без них не посчитать,
@@ -81,6 +89,10 @@ export function ImageCropper({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel]);
+
+  const aspect = shapes
+    ? (shapes[shape].aspect ?? (image ? image.naturalWidth / image.naturalHeight : fixedAspect))
+    : fixedAspect;
 
   // Размер картинки при zoom = 1, в долях рамки: ровно столько, чтобы
   // покрыть её (одна сторона совпадает, другая выходит за край).
@@ -200,6 +212,31 @@ export function ImageCropper({
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
           Drag to move, use the slider to zoom.
         </p>
+
+        {shapes && (
+          <div role="group" aria-label="Shape" className="mt-4 flex flex-wrap gap-2">
+            {shapes.map((option, i) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={i === shape}
+                onClick={() => {
+                  // Другая рамка — прежний сдвиг в ней ничего не значит.
+                  setShape(i);
+                  setZoom(1);
+                  setOffset({ x: 0, y: 0 });
+                }}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:py-2.5 ${
+                  i === shape
+                    ? "bg-orange-500 text-zinc-950 dark:bg-orange-400"
+                    : "bg-zinc-950/[0.05] text-zinc-600 hover:bg-zinc-950/[0.08] dark:bg-zinc-50/[0.08] dark:text-zinc-400 dark:hover:bg-zinc-50/[0.12]"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Рамка. touch-none — иначе палец на телефоне прокручивал бы
             страницу вместо картинки. Ширина рамки — по окну, высота — из

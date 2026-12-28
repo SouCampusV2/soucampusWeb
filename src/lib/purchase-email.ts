@@ -13,7 +13,7 @@
 // (supabase/email-templates/): почтовые клиенты режут внешний CSS.
 
 import { SELLER, WAIVER_TEXT } from "@/lib/legal";
-import { SITE_NAME, SITE_URL, SUPPORT_EMAIL, TRUSTPILOT_URL } from "@/lib/site";
+import { DISCORD_INVITE, SITE_NAME, SITE_URL, SUPPORT_EMAIL, TRUSTPILOT_URL } from "@/lib/site";
 
 export type PurchaseEmailInput = {
   /**
@@ -36,7 +36,7 @@ export function formatMoney(cents: number, currency: string): string {
   }).format(cents / 100);
 }
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -49,6 +49,12 @@ function escapeHtml(s: string): string {
 export function orderRefFrom(sessionId: string): string {
   return sessionId.slice(-8).toUpperCase();
 }
+
+// Приглашение в Discord (28.12) — то же, что на странице «Thank you»
+// (DiscordAfterPurchase). Есть ли человек на сервере, письмо не знает,
+// поэтому начинается с вопроса.
+const DISCORD_ASK =
+  "Not on our Discord yet? Members get every free map. Join the server, then connect Discord in Settings, and free maps download right on the site.";
 
 export function buildPurchaseEmail(input: PurchaseEmailInput): {
   subject: string;
@@ -101,6 +107,9 @@ export function buildPurchaseEmail(input: PurchaseEmailInput): {
     `"${WAIVER_TEXT}"`,
     `If a file is broken or not what the page describes, write to us and we will fix it or refund you: ${refundsUrl}`,
     "",
+    `${DISCORD_ASK} ${DISCORD_INVITE}`,
+    `Connect Discord: ${SITE_URL}/settings#discord`,
+    "",
     `${reviewAsk} ${reviewUrl}`,
     `Happy with us in general? A review on Trustpilot helps a lot: ${TRUSTPILOT_URL}`,
     "",
@@ -145,6 +154,15 @@ ${rows}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0;">
 <tr><td align="center" bgcolor="#f97316" style="border-radius:9999px;">
 <a href="${purchasesUrl}" style="display:inline-block; padding:14px 32px; font-size:15px; font-weight:700; color:#09090b; text-decoration:none; border-radius:9999px;">Download in Purchases</a>
+</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px; background-color:#f4f4f7; border-radius:16px;">
+<tr><td style="padding:20px;">
+<p style="margin:0 0 6px; font-size:16px; font-weight:700; color:#09090b;">Free maps on our Discord</p>
+<p style="margin:0 0 12px; font-size:14px; line-height:1.6; color:#3f3f46;">${escapeHtml(DISCORD_ASK)}</p>
+<a href="${DISCORD_INVITE}" style="font-size:14px; font-weight:700; color:#f97316;">Join the server</a>
+<span style="color:#a1a1aa;">&nbsp;·&nbsp;</span>
+<a href="${SITE_URL}/settings#discord" style="font-size:14px; font-weight:700; color:#f97316;">Connect Discord</a>
 </td></tr>
 </table>
 <p style="margin:0 0 8px; font-size:13px; line-height:1.6; color:#71717a;">Before paying you confirmed: “${escapeHtml(WAIVER_TEXT)}”</p>
