@@ -18,9 +18,9 @@ export function HomeLab({ maps }: { maps: ShopMap[] }) {
   return (
     <div className="pb-32">
       <div className="mx-auto max-w-6xl px-6 py-10">
-        <p className="text-3xl font-bold text-zinc-950 dark:text-zinc-50">Lab: магазин на главной, четвёртый заход</p>
+        <p className="text-3xl font-bold text-zinc-950 dark:text-zinc-50">Lab: магазин на главной, миниатюры</p>
         <p className="mb-6 mt-2 max-w-2xl text-zinc-600 dark:text-zinc-400">
-          Восемь вариантов без скриншотов карт. Кнопки показывают вариант на самой главной.
+          Кнопка показывает секцию на самой главной.
         </p>
         <Pills active={0} />
       </div>

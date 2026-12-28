@@ -16,5 +16,3 @@ export function Shell({ title, text, children }: { title: string; text?: string;
 
 export const mapHref = (map: ShopMap) => `/marketplace/${map.slug}`;
 export const buyLabel = (map: ShopMap) => (map.price === "Free" ? "Get it free" : `Get it for ${map.price}`);
-export const DARK_BUTTON = "rounded-full bg-zinc-950 text-zinc-50 hover:bg-zinc-800";
-export const DARK_LINK = "text-zinc-950 underline decoration-2 underline-offset-4 hover:text-zinc-700";

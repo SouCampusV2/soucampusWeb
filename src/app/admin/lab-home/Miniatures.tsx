@@ -1,35 +1,68 @@
-"use client";
-
-import { useState } from "react";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { IsoCanvas } from "./IsoCanvas";
-import { mapHref, Shell } from "./ui";
-import { arena, castle, plot, type Block } from "./voxels";
+import { Unbounded } from "next/font/google";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { Biome, type Land } from "./Biome";
+import { buyLabel, mapHref, Shell } from "./ui";
+import crownhill from "./miniatures/crownhill.webp";
+import plot from "./miniatures/plot.webp";
+import wharf from "./miniatures/wharf.webp";
 import type { ShopMap } from "./shop";
 
-function Tile({ href, title, note, blocks, color }: { href: string; title: string; note: string; blocks: Block[]; color: string }) {
-  const [run, setRun] = useState(0);
+const display = Unbounded({ weight: "800", subsets: ["latin"] });
+
+// Выбор владельца 29.12, в проработке. Постройки пока макеты: их рисует
+// tools/miniature, туда же пойдут .schem владельца.
+// У каждой карточки свой биом: цвета фона и блоков постройки из одной гаммы
+// (BIOMES в tools/miniature/scenes.mjs). ramp: от ближнего плана к небу.
+type Mood = { image: StaticImageData; land: Land; ramp: string[]; ink: string };
+const MOODS: Mood[] = [
+  { image: crownhill, land: "mesa", ramp: ["#3a1409", "#8f3414", "#cf5a1f", "#ee8a35", "#ffd08a"], ink: "#ffc18a" },
+  { image: wharf, land: "sea", ramp: ["#06233f", "#0d4f8c", "#1c86cc", "#5bb8e6", "#c9f1f7"], ink: "#a5e4f2" },
+];
+const OWN: Mood = { image: plot, land: "crystals", ramp: ["#1d0c3d", "#43208a", "#7036c2", "#4a2596", "#c78bf0"], ink: "#dcc0ff" };
+
+function Poster({ href, title, facts, action, mood, className = "" }: { href: string; title: string; facts: [string, string][]; action: string; mood: Mood; className?: string }) {
   return (
-    <Link href={href} onPointerEnter={(e) => e.pointerType === "mouse" && setRun((n) => n + 1)} className={`flex flex-col rounded-3xl p-6 text-zinc-950 transition-colors ${color}`}>
-      <IsoCanvas blocks={blocks} run={run} className="aspect-[5/6] w-full max-md:aspect-[4/3]" />
-      <span className="mt-4 text-2xl font-bold tracking-tight">{title}</span>
-      <span className="mt-1 font-semibold">{note}</span>
+    <Link href={href} className={`group relative isolate flex min-h-[38rem] flex-col justify-end overflow-hidden rounded-3xl bg-[#0c0b10] p-6 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-orange-500 lg:min-h-[42rem] ${className}`} style={{ color: mood.ink }}>
+      <span className="absolute inset-0 -z-20" style={{ background: `linear-gradient(${mood.ramp[3]}, ${mood.ramp[1]} 50%, #0c0b10)` }} />
+      <Biome land={mood.land} ramp={mood.ramp} className="absolute inset-0 -z-10" />
+      <span className="absolute inset-x-2 top-4 -z-[5] h-[22rem] transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-3 motion-reduce:transition-none lg:h-[27rem]">
+        <Image src={mood.image} alt="" fill quality={90} sizes="(min-width: 768px) 480px, 100vw" className="animate-[lab-float_7s_ease-in-out_infinite] object-contain drop-shadow-[0_26px_26px_rgba(0,0,0,0.55)] motion-reduce:animate-none" />
+      </span>
+      <span className={`${display.className} text-[1.7rem] leading-tight`}>{title}</span>
+      <span className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+        {facts.map(([label, value]) => (
+          <span key={label}>
+            <span className="block text-xs opacity-80">{label}</span>
+            <span className="block font-bold leading-snug">{value}</span>
+          </span>
+        ))}
+      </span>
+      <span className="mt-5 flex items-center justify-between border-t border-current/25 pt-4 font-bold">
+        {action}
+        <ArrowRight size={22} weight="bold" aria-hidden className="transition-transform duration-300 group-hover:translate-x-1" />
+      </span>
     </Link>
   );
 }
 
-const WORLDS = [castle(), arena()];
-const PLOT = plot();
-const COLORS = ["bg-orange-300 hover:bg-orange-250", "bg-lime-300 hover:bg-lime-250"];
-
 export function Miniatures({ maps }: { maps: ShopMap[] }) {
   return (
     <Shell title="Take a whole world home" text="Ready to download, or built just for you.">
-      <div className="grid gap-4 md:grid-cols-3">
+      <style>{`@keyframes lab-float{50%{translate:0 -10px}}`}</style>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {maps.slice(0, 2).map((map, i) => (
-          <Tile key={map.slug} href={mapHref(map)} title={map.title} note={map.price} blocks={WORLDS[i]} color={COLORS[i]} />
+          <Poster
+            key={map.slug}
+            href={mapHref(map)}
+            title={map.title}
+            facts={[...map.facts, ["Price", map.price]]}
+            action={buyLabel(map)}
+            mood={MOODS[i]}
+          />
         ))}
-        <Tile href="/contact" title="Your own world" note="Built on order" blocks={PLOT} color="bg-blue-300 hover:bg-blue-250" />
+        <Poster href="/contact" title="Your world" facts={[["Made for", "You"], ["Style", "Any"], ["Size", "Any"], ["Price", "On order"]]} action="Order a map" mood={OWN} className="md:max-lg:col-span-2" />
       </div>
     </Shell>
   );
