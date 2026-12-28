@@ -45,7 +45,8 @@
 **Позже:**
 
 - [ ] Пополнить Claude API (`platform.claude.com` → Billing) и сказать об этом: переведу
-      «Adapt with AI» с Mistral на Claude. Ключ — только в Vercel, не в чат.
+      «Adapt with AI» с Mistral на Claude Haiku 5.5. Не срочно. Ключ — в Vercel,
+      `ANTHROPIC_API_KEY`, не в чат.
 - [ ] Прочитать у Planet Minecraft раздел «Promotion & Advertising» (ссылка у формы).
 - [ ] BuiltByBit: для платных карт завести и подключить кошелёк Tebex.
 - [x] ChunkFactory: заявка не нужна, раздел Vendor уже открыт (27.12).
