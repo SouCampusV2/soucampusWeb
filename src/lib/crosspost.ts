@@ -86,7 +86,7 @@ export const PLATFORMS: Record<PlatformKey, Platform> = {
       "Both AI questions are yours to answer. Marketing covers the pictures and the description text.",
       "Paid maps cost at least $3.99 there and need a Tebex wallet connected first.",
       "Links in the text go to Discord only, never to our site. The banners from the site stay as pictures.",
-      "Their rule 5.2 bans services and ads in resources, so the “Want something custom?” banner is left out. You can switch it on under Pictures inside the description.",
+      "Their rule 5.2 bans services and ads in resources: paragraphs with a price are left out, and the “Want something custom?” banner too. You can switch it on under Pictures inside the description.",
       "Once it is live, put its address into the map's BuiltByBit field if you want to sell it there instead.",
     ],
   },
@@ -637,7 +637,7 @@ function tracked(path: string, source: string): string {
   return `${SITE_URL}${path}?utm_source=${source}`;
 }
 
-/** Цена или предложение платной работы: на Planet Minecraft это реклама услуг. */
+/** Цена или предложение платной работы: на Planet Minecraft и BuiltByBit (правило 5.2) это реклама услуг. */
 export const PAID_OFFER = /[€$]\s?\d+|\d+(?:[–-]\d+)?\s?[€$]|\bsmall fee\b|\bcommissions?\b/gi;
 
 /** Убирает абзацы с платными предложениями и заголовки, под которыми пусто. */
@@ -706,7 +706,7 @@ export function buildListing(key: PlatformKey, source: ListingSource, blocks = d
       return {
         title: source.title,
         summary: oneLine,
-        body: join([bbList("What you get"), description, ...extras]),
+        body: join([bbList("What you get"), withoutPaidOffers(description), ...extras]),
       };
     // Характеристики в конце: MCModels просит назвать типы файлов и версии.
     case "mcmodels":
