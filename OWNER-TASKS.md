@@ -25,18 +25,26 @@
 - [x] BuiltByBit: вход есть, форма — `https://builtbybit.com/resources/creators`
       → Publish a resource (27.12).
 - [x] Поставить расширение `tools/form-filler` (28.12), форма Planet Minecraft заполнилась.
-- [ ] Обновить расширение до 2.0: `chrome://extensions` → круглая стрелка на карточке →
-      разрешить новые сайты → перезагрузить `/admin/crosspost`.
-- [ ] «Open and fill all» на Crownhill: войти заранее на все три площадки, проверить
-      формы, сохранить черновики, не публиковать.
-- [ ] Hollow Wharf стоит €3, а на BuiltByBit минимум $3.99: решить цену там.
+**Завтра, 29.12, по порядку:**
+
+- [ ] Обновить расширение до 2.2: `chrome://extensions` → круглая стрелка на карточке →
+      разрешить новые сайты.
+- [ ] Войти в этом же браузере на Planet Minecraft, BuiltByBit и ChunkFactory.
+- [ ] `/admin/crosspost` → Crownhill → прочитать тексты → «Open and fill all». Сохранить
+      черновики, не публиковать. Что не вставилось — скриншот отчёта в чат.
+- [ ] То же на Hollow Wharf, после правки его текста (пункт выше): на BuiltByBit
+      должна стоять цена $3.99.
+- [ ] В черновиках проверить: картинки догрузились, описание с заголовками и
+      списками, категория, версии.
+
+**Позже:**
+
+- [ ] Пополнить Claude API (`platform.claude.com` → Billing) и сказать об этом: переведу
+      «Adapt with AI» с Mistral на Claude. Ключ — только в Vercel, не в чат.
 - [ ] Прочитать у Planet Minecraft раздел «Promotion & Advertising» (ссылка у формы).
 - [ ] BuiltByBit: для платных карт завести и подключить кошелёк Tebex.
 - [x] ChunkFactory: заявка не нужна, раздел Vendor уже открыт (27.12).
 - [ ] ChunkFactory: проверить Vendor → Payout method.
-- [ ] Mistral: `console.mistral.ai` → API Keys → New key → в Vercel переменная
-      `MISTRAL_API_KEY` (Preview и Production) → Redeploy. Ключ в чат не присылать.
-- [ ] Mistral: `admin.mistral.ai` → Privacy → выключить «Anonymous improvement data».
 - [ ] Проверить, что ник в Discord — `SouCampus` (кнопка на `/contact`).
 - [ ] MCModels, заявка (`mcmodels.net/apply`, поля сняты 28.12): два ZIP с картами,
       два ZIP с картинками (до 80 МБ каждый, вместе до 90), ссылка на портфолио
@@ -126,6 +134,8 @@ Supabase при несовпадении адреса **молча** подст�
 
 Подробности до 28.11 — в архивном снимке.
 
+- **28.12 — Mistral** — ключ заведён, но без оплаты API отвечает 402. Решено перейти
+  на Claude API, пункты о Mistral сняты.
 - **27.12 — правки 22.12 на проде (п. 20)** и выход на других устройствах —
   сделано (со слов владельца).
 - **27.12 — Search Console (п. 19)** — «вроде сделано» (владелец). Если карт нет в

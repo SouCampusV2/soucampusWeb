@@ -126,7 +126,7 @@ const fillXenforo = async (data, html, pictures, icon) => {
     tick("custom_fields[compatible_mc_versions][]", answers.versions, "Versions");
     const paid = form.querySelector(`input[name="paid"][value="${answers.free ? 0 : 1}"]`);
     if (paid && !paid.checked) paid.click();
-    if (!answers.free) todo("Price: type it in US dollars, at least $3.99");
+    if (!answers.free) put("price", answers.price ?? "3.99", "Price: $" + (answers.price ?? "3.99"));
     attach("cover_hash", pictures.slice(0, 1), "Cover");
     const gallery = pictures.slice(1, 6);
     const carousel = form.querySelector('input[type="checkbox"][name="carousel_enabled"]');
@@ -294,6 +294,9 @@ const FILLERS = {
       form.querySelector('button[type="submit"]').click();
       return [{ ok: true, text: "Draft created in Minecraft builds" }];
     },
+    /** Второй шаг, /resources/review-fees: текст о комиссиях и ссылка Continue на черновик. */
+    passAt: /^https:\/\/builtbybit\.com\/resources\/review-fees\//,
+    passLink: () => document.querySelector('.p-body-pageContent .formSubmitRow a[href$="/edit"]')?.href ?? null,
     // Обложка и до пяти картинок в карусели, каждая до 2 МБ.
     maxImages: 6,
     maxBytes: 2_000_000,

@@ -217,7 +217,7 @@ function Kit({ source: original, aiReady, discord, editHref }: KitProps) {
             </>
           ) : (
             <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-              Needs the SouCampus form filler 2.0 in Chrome. Open chrome://extensions, press the reload arrow on its
+              Needs the SouCampus form filler 2.2 in Chrome. Open chrome://extensions, press the reload arrow on its
               card, allow the new sites, then reload this page.
             </p>
           )}

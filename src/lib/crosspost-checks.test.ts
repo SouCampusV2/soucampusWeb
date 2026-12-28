@@ -29,11 +29,12 @@ describe("siteProblems", () => {
     expect(text("<p>Minecraft: 1.26.3</p>")).toContain("1.26.3");
   });
 
-  it("compares the size with the file, whichever side comes first", () => {
+  it("lets the playable area be smaller than the file, but not bigger", () => {
     const file = (length: number, width: number) =>
       siteProblems({ ...source, size: "50 × 60", fileSize: { length, height: 30, width } });
     expect(file(60, 50)).toEqual([]);
-    expect(file(70, 50).join()).toContain("70 × 50");
+    expect(file(400, 400)).toEqual([]);
+    expect(file(55, 50).join()).toContain("55 × 50");
     expect(siteProblems({ ...source, size: undefined }).join()).toContain("No size");
   });
 });
