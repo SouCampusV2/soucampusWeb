@@ -24,6 +24,8 @@ export type Review = {
 // значило бы рисовать то, чего клиент не присылал.
 // Есть тест: каждый путь отсюда обязан существовать в public/.
 export const REVIEW_AVATARS: Record<string, string[]> = {
+  "nick-and-lukas": ["/reviews/nick.png", "/reviews/lukas.png"],
+  laylah: ["/reviews/laylah.png"],
   zhyrr: ["/reviews/zhyrr.png"],
   jorge: ["/reviews/jorge.png"],
   erik: ["/reviews/erik.png"],
