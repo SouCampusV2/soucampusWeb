@@ -20,7 +20,6 @@ type Accent = Review["accent"];
 // якорь разбирает сама карусель: листает к карточке и прокручивает
 // страницу к секции.
 const RETURN_HASH_PREFIX = "#review-";
-const HIGHLIGHT_MS = 2200;
 
 // Card width used to be a fixed 340px, always — on a 375px phone that's
 // almost the entire screen with no room to peek the next card, and the
@@ -58,7 +57,6 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
   const firstCardRef = useRef<HTMLQuoteElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
-  const [returnedTo, setReturnedTo] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -87,7 +85,6 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
       // последних двух на десктопе сдвигаться дальше некуда, и они
       // окажутся видны правее — но видны.
       setIndex(Math.min(target, Math.max(0, reviews.length - fits)));
-      setReturnedTo(slug);
 
       // Next после перехода сам прокручивает страницу к началу сегмента
       // (ему не нашлось элемента с таким id), и делает это раньше нас,
@@ -106,14 +103,6 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
     // перезапускать разбор якоря при их смене незачем.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Подсветка карточки, к которой вернулись, гаснет сама — это подсказка
-  // «ты был здесь», а не выделение, которое надо снимать.
-  useEffect(() => {
-    if (!returnedTo) return;
-    const timer = setTimeout(() => setReturnedTo(null), HIGHLIGHT_MS);
-    return () => clearTimeout(timer);
-  }, [returnedTo]);
 
   const step = cardWidth + CARD_GAP;
   const maxIndex = Math.max(0, reviews.length - visible);
@@ -158,11 +147,7 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
           отличие объявляется здесь, в разметке, а не угадывается
           скриптом. Ставится только там, где содержимое действительно
           вытаскивается жестом. */}
-      {/* py-2 при mt-10 вместо прежнего mt-12 — место под рамку карточки, к
-          которой вернулись со страницы отзыва (ring + offset = 6px):
-          overflow-hidden срезал бы её сверху и снизу. Видимый отступ от
-          заголовка тот же. */}
-      <div data-draggable className="mt-10 overflow-hidden py-2">
+      <div data-draggable className="mt-12 overflow-hidden pb-2">
         <div className="mx-auto max-w-6xl px-6">
           <m.div
             ref={trackRef}
@@ -182,9 +167,9 @@ export function ClientReviews({ reviews }: { reviews: Review[] }) {
               <blockquote
                 key={review.name}
                 ref={i === 0 ? firstCardRef : undefined}
-                className={`flex w-[78vw] shrink-0 flex-col justify-between rounded-3xl p-6 ring-orange-500 ring-offset-4 ring-offset-[#fbfbff] transition-shadow duration-500 dark:ring-offset-zinc-950 sm:w-[340px] ${
+                className={`flex w-[78vw] shrink-0 flex-col justify-between rounded-3xl p-6 sm:w-[340px] ${
                   i % 2 === 1 ? "sm:mt-8" : ""
-                } ${returnedTo === review.slug ? "ring-2" : "ring-0"} ${ACCENT_CARD[review.accent]}`}
+                } ${ACCENT_CARD[review.accent]}`}
               >
                 <div>
                   <ReviewAvatar

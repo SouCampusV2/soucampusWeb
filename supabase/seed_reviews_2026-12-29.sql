@@ -5,8 +5,8 @@
 -- аватара будет заглушка.
 --
 -- Новейшие первыми: Nick & Lukas (-3), Laylah (-2), дальше Zhyrr (-1).
--- Цвета чередуются. Флаг пустой, пока владелец не назвал страну: карточка
--- тогда просто без флага.
+-- Цвета чередуются. Флаги со слов владельца и предположительно: Бельгия
+-- (или Нидерланды) и США.
 --
 -- Слова клиентов не менялись. У Laylah отзыв целиком. Nick & Lukas — два
 -- сообщения в одной карточке: первые три предложения Nick, остальное Lukas;
@@ -20,8 +20,8 @@ values
   (
     'nick-and-lukas',
     'Nick & Lukas',
-    'Commission clients',
-    '',
+    'Server Owners, MOSSYMC',
+    '🇧🇪',
     $t$Really happy! Everything went easy and got exactly what I wanted. I will definitely come back to him! The build turned out super nice! He is very sweet and friendly to work with. Whenever I had new ideas, he added them right away without any problem. The end result is honestly insane! Highly recommended!$t$,
     'orange',
     -3
@@ -30,7 +30,7 @@ values
     'laylah',
     'Laylah',
     'Commission client',
-    '',
+    '🇺🇸',
     $t$SouCampus is my go-to builder for every project. He is flexible, efficient, and attentive, always providing good prices and making sure my wishes are met. Best builder I've worked with, would highly recommend!$t$,
     'lime',
     -2

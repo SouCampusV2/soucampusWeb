@@ -48,7 +48,7 @@ function notifyAll() {
 // className, ближайший же рендер вернёт .dark на место.
 function readStored(): Theme {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+    return localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
   } catch {
     // localStorage может быть недоступен (приватный режим, запрет на
     // сторонние данные). Тогда правдой остаётся то, что на экране.
@@ -71,14 +71,14 @@ function subscribe(callback: () => void) {
   };
 }
 
-// На сервере нет ни DOM, ни localStorage — всегда "light". Скрипт в
-// <head> мог уже добавить .dark к моменту гидратации, поэтому getSnapshot
+// На сервере нет ни DOM, ни localStorage — всегда "dark", тема по
+// умолчанию (29.12). Скрипт в <head> мог уже снять .dark к моменту гидратации, поэтому getSnapshot
 // и getServerSnapshot законно расходятся на первом чтении.
 // useSyncExternalStore сделан ровно для этого: на гидратации отдаёт
 // серверное значение (разметка совпадает, предупреждения нет), сразу
 // после — настоящее, без setState в эффекте.
 function getServerSnapshot(): Theme {
-  return "light";
+  return "dark";
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

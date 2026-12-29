@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "@phosphor-icons/react";
 import type { Project } from "@/lib/projects";
-import { HashHighlight } from "@/components/HashHighlight";
 import { SparkleStar } from "@/components/Sparkles";
 
 // Recent projects на главной — бенто (24.11, лаборатория главной, вариант
@@ -18,8 +17,7 @@ import { SparkleStar } from "@/components/Sparkles";
 // Работы — три самые новые по created_at (владелец 17.11), а не по
 // sort_order портфолио: тот про любимые, этот про свежие.
 //
-// id home-work-<slug> и data-returned — для возврата со страницы работы
-// (?from=home): HashHighlight находит карточку и обводит её на секунду.
+// id home-work-<slug> — для возврата со страницы работы (?from=home).
 
 function Sparks({ className = "" }: { className?: string }) {
   return (
@@ -39,7 +37,7 @@ function Tile({ project, big }: { project: Project; big?: boolean }) {
     <Link
       id={`home-work-${project.slug}`}
       href={`/portfolio/${project.slug}?from=home`}
-      className={`group relative block scroll-mt-28 overflow-hidden rounded-3xl ring-orange-500 ring-offset-4 ring-offset-[#fbfbff] transition-[box-shadow] duration-300 hover:ring-4 hover:ring-offset-0 data-[returned=true]:ring-2 dark:ring-offset-zinc-950 ${
+      className={`group relative block scroll-mt-28 overflow-hidden rounded-3xl ring-orange-500 transition-[box-shadow] duration-300 hover:ring-4 ${
         big ? "aspect-[4/3] lg:row-span-2 lg:aspect-auto" : "aspect-[16/10]"
       }`}
     >
@@ -91,7 +89,6 @@ export function RecentProjects({ projects }: { projects: Project[] }) {
 
   return (
     <section className="mx-auto w-full max-w-6xl px-6 pt-16 sm:pt-28">
-      <HashHighlight />
       <FadeIn>
         <h2 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
           Recent projects
