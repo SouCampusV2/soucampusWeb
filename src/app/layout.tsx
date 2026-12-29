@@ -23,7 +23,9 @@ import { CONSENT_INIT_SCRIPT } from "@/lib/posthog";
 // в консоли, когда корень перерисовывается на клиенте (страница ошибки).
 // Только в разработке, посетитель его не видит; ради него в июле скрипт и
 // перенесли в next/script. Правильная тема с первого кадра важнее.
-const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem("theme")==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;
+// С 29.12 сайт тёмный по умолчанию (владелец): .dark стоит в разметке, а
+// скрипт снимает его у тех, кто сам выбрал светлую.
+const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem("theme")==="light"){document.documentElement.classList.remove("dark");}}catch(e){}})();`;
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -82,7 +84,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} h-full scroll-smooth antialiased`}
+      className={`dark ${jakarta.variable} h-full scroll-smooth antialiased`}
       suppressHydrationWarning
     >
       <head>
