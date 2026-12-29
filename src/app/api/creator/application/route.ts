@@ -4,6 +4,7 @@ import { createSupabaseServer } from "@/lib/supabase-server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { checkPortfolioUrl, checkDiscord } from "@/lib/contact-links";
 import { CREATOR_SIGNUPS_OPEN } from "@/lib/flags";
+import { CREATOR_LICENCE_VERSION } from "@/lib/legal";
 
 // Заявка на статус креатора — через свой обработчик, а не из браузера.
 //
@@ -18,6 +19,8 @@ import { CREATOR_SIGNUPS_OPEN } from "@/lib/flags";
 // Что держит этот обработчик, и раньше не держал никто, кроме формы:
 //  * галочку «мне есть 18» — дата пишется сервером, а не приходит от
 //    клиента (docs/SCANNER.md § 1, решение владельца);
+//  * согласие с лицензией покупателя — дату и версию текста тоже пишет
+//    сервер (legal.ts, CREATOR_LICENCE_TEXT);
 //  * уже креатор заявку не подаёт;
 //  * лимит частоты.
 // Проверка ссылок стоит и здесь, и в базе (20260811140000): база отсекает
@@ -53,6 +56,7 @@ export async function POST(request: Request) {
     portfolio?: unknown;
     discord?: unknown;
     adult?: unknown;
+    licence?: unknown;
   };
 
   const about = typeof body.about === "string" ? body.about.trim() : "";
@@ -68,6 +72,13 @@ export async function POST(request: Request) {
   if (body.adult !== true) {
     return NextResponse.json(
       { error: "Creators on SouCampus must be 18 or older." },
+      { status: 400 }
+    );
+  }
+
+  if (body.licence !== true) {
+    return NextResponse.json(
+      { error: "Agree to the map licence to apply." },
       { status: 400 }
     );
   }
@@ -99,6 +110,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const now = new Date().toISOString();
   const { error } = await db.from("creator_applications").insert({
     user_id: user.id,
     about: about.slice(0, MAX_ABOUT),
@@ -106,7 +118,9 @@ export async function POST(request: Request) {
     // схема, у ника срезана @ и приведён регистр.
     portfolio_url: link.value || null,
     discord: contact.value || null,
-    adult_confirmed_at: new Date().toISOString(),
+    adult_confirmed_at: now,
+    licence_accepted_at: now,
+    licence_version: CREATOR_LICENCE_VERSION,
   });
 
   if (error) {
@@ -132,7 +146,7 @@ export async function POST(request: Request) {
 // Правка своей заявки, пока её не разобрали (24.11, просьба владельца:
 // «показать заявку и мочь её редактировать, пока не ответили»).
 //
-// Меняются только три поля текста. Статус, причина отказа и дата 18+ —
+// Меняются только три поля текста. Статус, причина отказа, дата 18+ и согласие с лицензией —
 // не отсюда: их пишет админка (статус) или они уже подтверждены при
 // подаче. Условие status = 'pending' стоит в самом запросе update, а не
 // проверкой перед ним — так правка не перепишет заявку, которую админ

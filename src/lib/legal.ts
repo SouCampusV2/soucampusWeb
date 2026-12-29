@@ -42,6 +42,20 @@ export const WAIVER_TEXT =
 
 export const WAIVER_VERSION = "2026-09-27";
 
+/**
+ * Согласие креатора в заявке (2026-12-29): карта его, а покупатель получает
+ * на неё лицензию из /terms#licensing. Без этой фразы площадка обещала бы
+ * права на чужую работу. Две части: «я вправе это отдавать» и «согласен
+ * отдавать на этих условиях».
+ *
+ * ⚠️ Поменял эту фразу ИЛИ саму лицензию (wiki.ts, using-a-map-you-bought)
+ * — подними CREATOR_LICENCE_VERSION: она пишется в заявку рядом с датой.
+ */
+export const CREATOR_LICENCE_TEXT =
+  "I'll only upload maps I have the rights to, and I agree that anyone who gets them here can use them under the map licence. I keep the rights to my maps.";
+
+export const CREATOR_LICENCE_VERSION = "2026-12-29";
+
 /** Коротко — под кнопкой оплаты на стороне Stripe (custom_text.submit). */
 export const WAIVER_STRIPE_NOTE =
   "You agreed to immediate delivery of digital content and to losing your 14-day right to cancel. Refunds are given only for files that are broken or not as described.";

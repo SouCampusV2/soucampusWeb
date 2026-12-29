@@ -406,7 +406,7 @@ export const WIKI_ARTICLES: WikiArticle[] = [
     // Это и есть лицензия: /terms#licensing рисует эту же статью. Текст
     // утверждён владельцем 2026-11-14 — узкая лицензия «пользоваться, а не
     // распоряжаться»; права на карту остаются у её автора. Меняется только
-    // с его согласия.
+    // с его согласия. Поменялась — поднять CREATOR_LICENCE_VERSION (legal.ts).
     summary:
       "Play it, host it, change it for yourself. Do not resell it or pass the files on.",
     body: [

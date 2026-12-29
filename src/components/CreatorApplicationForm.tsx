@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRefresh } from "@/lib/useRefresh";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/MapFormParts";
 import { checkPortfolioUrl, checkDiscord } from "@/lib/contact-links";
+import { CREATOR_LICENCE_TEXT } from "@/lib/legal";
 
 // Заявка на статус креатора.
 //
@@ -16,8 +18,8 @@ import { checkPortfolioUrl, checkDiscord } from "@/lib/contact-links";
 const MAX_ABOUT = 2000;
 
 // Два режима (24.11): подача новой заявки и правка своей, пока она ждёт
-// разбора. В правке нет галочки 18+ — она уже подтверждена при подаче, и
-// дату подтверждения сервер не перезаписывает.
+// разбора. В правке нет галочек (18+ и лицензия) — они подтверждены при
+// подаче, и даты подтверждения сервер не перезаписывает.
 export function CreatorApplicationForm({
   initial,
   onCancel,
@@ -32,6 +34,7 @@ export function CreatorApplicationForm({
   const [portfolio, setPortfolio] = useState(initial?.portfolio ?? "");
   const [discord, setDiscord] = useState(initial?.discord ?? "");
   const [adult, setAdult] = useState(false);
+  const [licence, setLicence] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [portfolioError, setPortfolioError] = useState<string | null>(null);
@@ -60,7 +63,7 @@ export function CreatorApplicationForm({
         about: about.trim().slice(0, MAX_ABOUT),
         portfolio,
         discord,
-        ...(editing ? {} : { adult }),
+        ...(editing ? {} : { adult, licence }),
       }),
     }).catch(() => null);
 
@@ -169,6 +172,31 @@ export function CreatorApplicationForm({
       </label>
       )}
 
+      {/* Согласие с лицензией покупателя: дату и версию текста пишет
+          сервер. Ссылка — в новой вкладке, чтобы не потерять заполненную
+          форму. */}
+      {!editing && (
+      <label className="flex cursor-pointer items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
+        <input
+          type="checkbox"
+          checked={licence}
+          onChange={(e) => setLicence(e.target.checked)}
+          required
+          className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-orange-500 pointer-coarse:h-5 pointer-coarse:w-5"
+        />
+        <span>
+          {CREATOR_LICENCE_TEXT}{" "}
+          <Link
+            href="/terms#licensing"
+            target="_blank"
+            className="underline underline-offset-2 hover:text-zinc-950 dark:hover:text-zinc-50"
+          >
+            Read the licence
+          </Link>
+        </span>
+      </label>
+      )}
+
       {error && (
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
@@ -178,7 +206,7 @@ export function CreatorApplicationForm({
           type="submit"
           size="md"
           loading={pending}
-          disabled={pending || !about.trim() || (!editing && !adult)}
+          disabled={pending || !about.trim() || (!editing && (!adult || !licence))}
         >
           {editing
             ? pending
