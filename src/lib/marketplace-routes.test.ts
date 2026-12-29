@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isMarketplaceRoute } from "./marketplace-routes";
+import { isMarketplaceRoute, visiblePath } from "./marketplace-routes";
 
 // Чистая функция-граница «портфолио или магазин». В сеть не ходит,
 // гоняется в CI без ключей (тот же подход, что в creators.test.ts).
@@ -97,4 +97,10 @@ describe("isMarketplaceRoute", () => {
     // намеренно с косой чертой, чтобы такой адрес не проходил.
     expect(isMarketplaceRoute("/marketplace-news")).toBe(false);
   });
+});
+
+it("главная остаётся главной, даже когда Vercel зовёт её /index", () => {
+  expect(visiblePath("/index")).toBe("/");
+  expect(visiblePath("/")).toBe("/");
+  expect(visiblePath("/portfolio")).toBe("/portfolio");
 });
