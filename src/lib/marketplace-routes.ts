@@ -64,3 +64,12 @@ export function isMarketplaceRoute(pathname: string): boolean {
   if (EXACT.has(pathname)) return true;
   return PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
+
+/**
+ * Адрес, как его видит человек. Когда Vercel пересобирает главную по таймеру,
+ * usePathname() на сервере отдаёт «/index», а в браузере «/». React такое
+ * расхождение в классах не исправляет, и Studio в навбаре не подсвечивался.
+ */
+export function visiblePath(pathname: string): string {
+  return pathname === "/index" ? "/" : pathname;
+}

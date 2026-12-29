@@ -32,7 +32,7 @@ import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { Skeleton } from "@/components/Skeleton";
 import { SiteMark } from "@/components/brand/SiteMark";
-import { isMarketplaceRoute } from "@/lib/marketplace-routes";
+import { isMarketplaceRoute, visiblePath } from "@/lib/marketplace-routes";
 import { useCart } from "@/lib/cart-context";
 import { useDismiss } from "@/lib/useDismiss";
 import { useLogout } from "@/lib/useLogout";
@@ -196,7 +196,7 @@ export function Navbar() {
   const [group, setGroup] = useState<string | null>(null);
   const groupsRef = useRef<HTMLDivElement>(null);
   useDismiss(groupsRef, () => setGroup(null), { enabled: group !== null });
-  const pathname = usePathname();
+  const pathname = visiblePath(usePathname());
   const [prevPathname, setPrevPathname] = useState(pathname);
   const { count } = useCart();
   const isMarketplaceActive = isMarketplaceRoute(pathname);
