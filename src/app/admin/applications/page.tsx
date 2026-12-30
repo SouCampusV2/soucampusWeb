@@ -86,6 +86,12 @@ export default async function AdminApplicationsPage() {
               </p>
 
               <dl className="mt-4 space-y-1 text-sm">
+                <div className="flex gap-2">
+                  <dt className="text-zinc-500 dark:text-zinc-400">Map licence</dt>
+                  <dd className="font-medium text-zinc-950 dark:text-zinc-50">
+                    {application.licenceAccepted ? "Accepted" : "No acceptance recorded"}
+                  </dd>
+                </div>
                 {application.portfolioUrl && (
                   <div className="flex gap-2">
                     <dt className="text-zinc-500 dark:text-zinc-400">Portfolio</dt>

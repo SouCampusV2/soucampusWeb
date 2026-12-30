@@ -210,14 +210,14 @@ export async function getCreators(): Promise<CreatorRow[]> {
  * RLS, а модератор как раз не автор (тот же случай, что у очереди карт).
  */
 export async function getPendingApplications(): Promise<
-  (CreatorApplication & { username: string; email: string | null })[]
+  (CreatorApplication & { username: string; email: string | null; licenceAccepted: boolean })[]
 > {
   const db = getSupabaseAdmin();
 
   const { data, error } = await db
     .from("creator_applications")
     .select(
-      "id, user_id, portfolio_url, discord, about, status, rejection_reason, created_at, decided_at"
+      "id, user_id, portfolio_url, discord, about, status, rejection_reason, created_at, decided_at, licence_accepted_at"
     )
     .eq("status", "pending")
     .order("created_at", { ascending: true });
@@ -227,7 +227,7 @@ export async function getPendingApplications(): Promise<
     return [];
   }
 
-  const rows = (data ?? []) as Row[];
+  const rows = (data ?? []) as (Row & { licence_accepted_at: string | null })[];
   if (rows.length === 0) return [];
 
   // Ники — одним запросом на всю очередь.
@@ -251,6 +251,7 @@ export async function getPendingApplications(): Promise<
 
   return rows.map((row) => ({
     ...toApplication(row),
+    licenceAccepted: row.licence_accepted_at != null,
     username: names.get(row.user_id) ?? "—",
     email: emails.get(row.user_id) ?? null,
   }));

@@ -174,7 +174,7 @@ export async function POST(request: Request) {
   // Меняем только строку, ещё стоящую в очереди: два клика или две
   // вкладки не должны переписывать уже принятое решение. Тот же приём,
   // что в /api/admin/moderation.
-  const { data: application, error } = await db
+  const decision = db
     .from("creator_applications")
     .update({
       status: action === "approve" ? "approved" : "rejected",
@@ -182,7 +182,11 @@ export async function POST(request: Request) {
       decided_at: new Date().toISOString(),
     })
     .eq("id", applicationId)
-    .eq("status", "pending")
+    .eq("status", "pending");
+  // Старую заявку без согласия можно только отклонить.
+  if (action === "approve") decision.not("licence_accepted_at", "is", null);
+
+  const { data: application, error } = await decision
     .select("id, user_id")
     .maybeSingle();
 
@@ -191,6 +195,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "update failed" }, { status: 500 });
   }
   if (!application) {
+    // Уточняем причину только после отказа самого update.
+    if (action === "approve") {
+      const { data: pending, error: readError } = await db
+        .from("creator_applications")
+        .select("licence_accepted_at")
+        .eq("id", applicationId)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (readError) {
+        console.error("Заявка: не удалось проверить согласие:", readError.message);
+        return NextResponse.json({ error: "read failed" }, { status: 500 });
+      }
+      if (pending?.licence_accepted_at === null) {
+        return NextResponse.json(
+          {
+            error: "licence not accepted",
+            message: "No licence acceptance is recorded. Reject this application and ask the applicant to reapply.",
+          },
+          { status: 409 }
+        );
+      }
+    }
     return NextResponse.json({ error: "already handled" }, { status: 409 });
   }
 

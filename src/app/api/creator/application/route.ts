@@ -57,7 +57,15 @@ export async function POST(request: Request) {
     discord?: unknown;
     adult?: unknown;
     licence?: unknown;
+    licenceVersion?: unknown;
   };
+
+  if (body?.licenceVersion !== CREATOR_LICENCE_VERSION) {
+    return NextResponse.json(
+      { error: "The map licence has changed. Copy your text, reload the page and read the updated licence before applying." },
+      { status: 409 }
+    );
+  }
 
   const about = typeof body.about === "string" ? body.about.trim() : "";
   if (!about) {

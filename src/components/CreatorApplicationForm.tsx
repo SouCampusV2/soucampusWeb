@@ -6,7 +6,7 @@ import { useRefresh } from "@/lib/useRefresh";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/MapFormParts";
 import { checkPortfolioUrl, checkDiscord } from "@/lib/contact-links";
-import { CREATOR_LICENCE_TEXT } from "@/lib/legal";
+import { CREATOR_LICENCE_TEXT, CREATOR_LICENCE_VERSION } from "@/lib/legal";
 
 // Заявка на статус креатора.
 //
@@ -63,7 +63,7 @@ export function CreatorApplicationForm({
         about: about.trim().slice(0, MAX_ABOUT),
         portfolio,
         discord,
-        ...(editing ? {} : { adult, licence }),
+        ...(editing ? {} : { adult, licence, licenceVersion: CREATOR_LICENCE_VERSION }),
       }),
     }).catch(() => null);
 
